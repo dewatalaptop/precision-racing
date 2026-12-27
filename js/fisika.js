@@ -11,7 +11,7 @@ export class Mobil {
   constructor() {
     this.p = [0, 1, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.R = new Float64Array(9);
     this.roda = ORI.map(([sx, sz]) => ({ sx, sz, om: 0, a: 0, L: .04, pL: .04, kontak: false, slip: 0, N: 0, st: 0, cx: 0, cy: 0, cz: 0, surf: 0 }));
-    this.gas = 0; this.belok = 0; this.servo = 0; this.setir = { sudut: SPEK.kunci, tsm: .5, profil: 1, drag: .06 };
+    this.gas = 0; this.belok = 0; this.servo = 0; this.setir = { sudut: SPEK.kunci, tsm: .5, terbang: .76, gigit: [1, 1.05], redam: 1.2, profil: 1, drag: .06 };
     this.esc = 'netral'; this.udara = 0; this.bentur = 0; this.mendarat = 0; this.energi = 0; this.beban = 0; this.vf = 0; this.F = [0, 0, 0]; this.T = [0, 0, 0]; this.daya = 1; this.air = 1;
   }
   taruh(x, z, yaw) { this.p = [x, tanah(x, z) + .068, z]; this.q = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; for (const r of this.roda) { r.om = 0; r.L = r.pL = .03; } this.udara = 0; this.servo = 0; this.rot(); }
@@ -74,7 +74,7 @@ export class Mobil {
           let gx = fx * ca + lx * sa, gy = fy * ca + ly * sa, gz = fz * ca + lz * sa, dn = gx * nx + gy * ny + gz * nz; gx -= dn * nx; gy -= dn * ny; gz -= dn * nz; const gl = 1 / Math.hypot(gx, gy, gz); gx *= gl; gy *= gl; gz *= gl;
           const sx = ny * gz - nz * gy, sy = nz * gx - nx * gz, sz = nx * gy - ny * gx;  // sisi kiri
           const vl = px * gx + py * gy + pz * gz, vs = px * sx + py * sy + pz * sz, sf2 = r.surf = permukaan(wx, wz);
-          const mu = (sf2 === 0 ? 1.12 : sf2 === 1 ? .84 : .74) * (r.sz < 0 ? 1.05 : 1) * (1.06 - Math.min(.22, Fz * .006));
+          const mu = (sf2 === 0 ? 1.12 : sf2 === 1 ? .84 : .74) * this.setir.gigit[r.sz < 0 ? 1 : 0] * (1.06 - Math.min(.22, Fz * .006));
           const av = Math.abs(vl), k1 = (r.om * S.r - vl) / Math.max(av, 1.8) / .16, k2 = -vs / (av + .55) / .17, rho = Math.hypot(k1, k2) + 1e-6;
           const c = rho < 1 ? rho * (1.5 - .5 * rho * rho) : .84 + .16 / (1 + (rho - 1) * .55), fm = mu * Fz * c / rho; let f1 = fm * k1, f2 = fm * k2;
           const gel = (sf2 === 2 ? .085 : sf2 === 1 ? .05 : .022) * Fz * clamp(vl * 3, -1, 1); // hambatan gelinding
@@ -103,10 +103,10 @@ export class Mobil {
     if (nk) { const df = .012 * vf * vf; F[0] -= ux * df; F[1] -= uy * df; F[2] -= uz * df; }
     // integrasi (inersia di sumbu bodi)
     for (let i = 0; i < 3; i++) { v[i] += F[i] / S.m * dt; p[i] += v[i] * dt; }
-    const bx = (T[0] * lx + T[1] * ly + T[2] * lz) / S.I[0], by = (T[0] * ux + T[1] * uy + T[2] * uz) / S.I[1], bz = (T[0] * fx + T[1] * fy + T[2] * fz) / S.I[2], dp = 1 - (nk ? 1.2 : .9) * dt;
+    const bx = (T[0] * lx + T[1] * ly + T[2] * lz) / S.I[0], by = (T[0] * ux + T[1] * uy + T[2] * uz) / S.I[1], bz = (T[0] * fx + T[1] * fy + T[2] * fz) / S.I[2], dp = 1 - (nk ? 1.2 : .9) * dt, dy = 1 - (nk ? this.setir.redam : .9) * dt;
     // bantuan stabilitas di udara: meredam guling, menyejajarkan bodi pelan-pelan
-    if (!nk && this.udara > .03 && uy > .1 && this.setir.tsm > 0) { const a = this.setir.tsm, wf = w[0] * fx + w[1] * fy + w[2] * fz, wl = w[0] * lx + w[1] * ly + w[2] * lz, kr = (-ly * 26 - wf * 7) * a * dt, kp = Math.abs(g) < .08 ? ((fy + .05) * 14 - wl * 5) * a * dt : -wl * 1.2 * a * dt; w[0] += fx * kr + lx * kp; w[1] += fy * kr + ly * kp; w[2] += fz * kr + lz * kp; }
-    w[0] = (w[0] + (lx * bx + ux * by + fx * bz) * dt) * dp; w[1] = (w[1] + (ly * bx + uy * by + fy * bz) * dt) * dp; w[2] = (w[2] + (lz * bx + uz * by + fz * bz) * dt) * dp;
+    if (!nk && this.udara > .03 && uy > .1 && this.setir.terbang > 0) { const a = this.setir.terbang, wf = w[0] * fx + w[1] * fy + w[2] * fz, wl = w[0] * lx + w[1] * ly + w[2] * lz, kr = (-ly * 26 - wf * 7) * a * dt, kp = Math.abs(g) < .08 ? ((fy + .05) * 14 - wl * 5) * a * dt : -wl * 1.2 * a * dt; w[0] += fx * kr + lx * kp; w[1] += fy * kr + ly * kp; w[2] += fz * kr + lz * kp; }
+    w[0] = (w[0] + (lx * bx + ux * by + fx * bz) * dt) * dp; w[1] = (w[1] + (ly * bx + uy * by + fy * bz) * dt) * dy; w[2] = (w[2] + (lz * bx + uz * by + fz * bz) * dt) * dp;
     const wm = Math.hypot(w[0], w[1], w[2]); if (wm > 32) for (let i = 0; i < 3; i++) w[i] *= 32 / wm;
     const q = this.q, h = dt / 2, [x, y, z, ww] = q; q[0] += h * (w[0] * ww + w[1] * z - w[2] * y); q[1] += h * (w[1] * ww + w[2] * x - w[0] * z); q[2] += h * (w[2] * ww + w[0] * y - w[1] * x); q[3] += h * (-w[0] * x - w[1] * y - w[2] * z);
     const ql = 1 / Math.hypot(q[0], q[1], q[2], q[3]); for (let i = 0; i < 4; i++) q[i] *= ql; this.rot();
