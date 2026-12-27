@@ -3,11 +3,13 @@
 <meta name="claude:search" content="Game balap mobil RC 3D di browser ponsel: truk off-road 4x4 skala 1/10 di sirkuit tanah, hutan, dan padang savana penuh satwa, dengan lompatan dan tiga lawan. Dikendalikan tombol kiri, kanan, gas, dan rem, atau roda dan pelatuk seperti remote pistol, dengan kamera kejar, mata pilot, dan FPV.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#1b1210"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="ikon/180.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="gaya.css"></head>
+<link rel="preload" href="assets/huruf/saira-800.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/huruf/saira-600.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="gaya.css">
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/dunia.js"><link rel="modulepreload" href="js/fisika.js"><link rel="modulepreload" href="js/lawan.js"><link rel="modulepreload" href="js/bentuk.js"><link rel="modulepreload" href="js/mobil.js"><link rel="modulepreload" href="js/sirkuit.js"><link rel="modulepreload" href="js/gl.js"><link rel="modulepreload" href="js/suara.js"><link rel="modulepreload" href="js/tombol.js"><link rel="modulepreload" href="js/trek.js"><link rel="modulepreload" href="js/flora.js"><link rel="modulepreload" href="js/satwa.js">
+<script>/* unduh gambar trek terpilih sejak awal, bersamaan dengan kode */{ let t; try { t = new URLSearchParams(location.search).get('trek') || JSON.parse(localStorage.getItem('laterit.v1') || '{}').trek; } catch { } t = { hutan: 1, savana: 1 }[t] ? t : ''; const a = 'assets/' + (t && t + '/'), A = window.__pra = {}; for (const f of [...['langit.webp', 'env.webp', 'tanah.webp', 'tanah_n.jpg', 'rumput.webp', 'rumput_n.jpg'].map(f => a + f), 'assets/batu.webp', ...(t ? ['assets/daun.webp', 'assets/kulit.webp'] : [])]) { A[f] = fetch(f).then(r => r.ok ? r.blob() : Promise.reject(r.status)); A[f].catch(() => { }); } }</script></head>
 <body><canvas id="gl"></canvas>
 <div id="kendali" aria-label="Area kendali: sisi kiri kemudi, sisi kanan pelatuk"></div>
 <div id="hud">
- <div id="balap"><b id="pos">1/4</b><div><span id="lap">Putaran 1/3</span><span id="jam">0:00.00</span></div></div>
+ <div id="balap"><b id="pos">1/4</b><div><span id="lap">Putaran 1/3</span><span id="jam">0:00.00</span><span id="jarak"></span></div></div>
  <svg id="peta" viewBox="-49 -35 92 68" aria-hidden="true"></svg>
  <div id="tele"><div><b id="kmj">0</b><i>km/j</i></div><div class="bat"><span id="batI"></span></div><p><span id="volt">8.4</span> V <span id="suhu">31</span>°C</p></div>
  <nav><button id="bJeda" aria-label="Jeda"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><button id="bKam" aria-label="Ganti kamera"><svg viewBox="0 0 24 24"><path d="M4 7h4l1.5-2h5L16 7h4v12H4zM12 9.5a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4z" fill-rule="evenodd"/></svg></button><button id="bBalik" aria-label="Tegakkan atau kembalikan mobil"><svg viewBox="0 0 24 24"><path d="M12 5V1.5L6.5 6 12 10.5V7.5a5 5 0 1 1-5 5H4.5A7.5 7.5 0 1 0 12 5z"/></svg></button></nav>
@@ -21,7 +23,7 @@
  <div class="isi"><label>Trek</label><div id="trk" class="seg"></div><label>Corak bodi</label><div id="warna"></div><label>Baterai</label><div id="teg" class="seg"></div><label>Lawan</label><div id="lwn" class="seg"></div>
  <div class="aksi"><button id="mBalap" class="utama">Balapan</button><button id="mBebas">Jalan bebas</button><button id="mAtur">Setelan remote</button></div></div></section>
 <section id="jedaP" class="panel kotak"><h2>Dijeda</h2><div class="aksi"><button id="jLanjut" class="utama">Lanjut</button><button id="jUlang">Mulai ulang</button><button id="jAtur">Setelan remote</button><button id="jMenu">Ke garasi</button></div></section>
-<section id="hasil" class="panel kotak"><h2 id="hPos"></h2><dl><div><dt>Total</dt><dd id="hTotal"></dd></div><div><dt>Putaran terbaik</dt><dd id="hBest"></dd></div><div><dt>Rekormu</dt><dd id="hRek"></dd></div></dl><ol id="hLap"></ol><div class="aksi"><button id="hUlang" class="utama">Balapan lagi</button><button id="hMenu">Ke garasi</button></div></section>
+<section id="hasil" class="panel kotak"><h2 id="hPos"></h2><dl><div><dt>Total</dt><dd id="hTotal"></dd></div><div><dt>Putaran terbaik</dt><dd id="hBest"></dd></div><div><dt>Rekormu</dt><dd id="hRek"></dd></div></dl><ol id="hUrut"></ol><ol id="hLap"></ol><div class="aksi"><button id="hUlang" class="utama">Balapan lagi</button><button id="hMenu">Ke garasi</button></div></section>
 <section id="atur" class="panel kotak"><h2>Setelan remote</h2><div class="gulir">
  <label>Kepekaan kemudi <output></output><input type="range" id="oSens" min=".6" max="1.8" step=".1"></label>
  <label>Expo kemudi <output></output><input type="range" id="oExpo" min="0" max=".8" step=".05"></label>
@@ -29,6 +31,8 @@
  <label>Trim <output></output><input type="range" id="oTrim" min="-1" max="1" step=".1"></label>
  <label>Giro stabilitas (0% = mati) <output></output><input type="range" id="oTsm" min="0" max="1" step=".05"></label>
  <div class="brs">Kendali<div id="oKendali" class="seg"></div></div><div class="brs">Posisi tangan<div id="oKidal" class="seg"></div></div><div class="brs">Grafik<div id="oMutu" class="seg"></div></div><div class="brs">Suara<div id="oSuara" class="seg"></div></div>
- <button id="bLayar">Layar penuh</button></div><div class="aksi"><button id="aTutup" class="utama">Selesai</button></div></section>
-<div id="muat" class="on"><h1>Laterit</h1><div><span id="muatI"></span></div><p id="muatT">Menyiapkan sirkuit…</p></div>
-<script type="module" src="js/main.js"></script></body></html>
+ <div class="brs">Layar penuh saat balapan<div id="oPenuh" class="seg"></div></div><p id="iPenuh" hidden>Di iPhone, buka menu Bagikan lalu pilih "Tambah ke Layar Utama" untuk bermain layar penuh.</p><button id="bLayar">Layar penuh sekarang</button></div><div class="aksi"><button id="aTutup" class="utama">Selesai</button></div></section>
+<div id="muat" class="on"><h1>Laterit</h1><div><span id="muatI"></span></div><p id="muatT">Menyiapkan sirkuit…</p>
+<button id="muatU" hidden onclick="location.reload()">Muat ulang</button></div>
+<script>/* sambungan putus saat mengunduh kode: coba lagi sendiri 3 kali, lalu beri tombol */function gagalMuat() { let n = 9; try { n = +sessionStorage.getItem('laterit.ulang') || 0; sessionStorage.setItem('laterit.ulang', n + 1); } catch { } const t = document.getElementById('muatT'); if (n < 3) { t.textContent = 'Sambungan terputus, mencoba lagi…'; setTimeout(() => location.reload(), 900 * (n + 1)); } else { t.textContent = 'Gagal memuat. Periksa koneksi internet.'; document.getElementById('muatU').hidden = false; try { sessionStorage.removeItem('laterit.ulang'); } catch { } } }</script>
+<script type="module" src="js/main.js" onerror="gagalMuat()"></script></body></html>

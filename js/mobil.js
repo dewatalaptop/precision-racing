@@ -1,5 +1,5 @@
 // Model mobil: stadium truck 1/10 dengan spatbor lebar. Semua bagian dalam satu mesh bertulang (1 draw call per mobil).
-import { Mesh, hex } from './bentuk.js';
+import { Mesh, hex, VSIZE } from './bentuk.js';
 import { SPEK as S } from './fisika.js';
 // tulang: 0 sasis/bodi, 1-4 roda, 5-8 porok+gardan, 9-12 lengan, 13-16 tabung peredam, 17-20 per + batang
 // 21 antena (lentur), 22 bendera (lentur + berkibar)
@@ -75,6 +75,13 @@ function roda(M, bone, s, AK, depan, cincin) {
   M.set({ col: V, rough: .45 }); M.cyl([s * (f - .014), 0, 0], [s * (f - .0045), 0, 0], .0098, .0092, 12); M.set({ col: AK, metal: .85, rough: .28 }); M.cyl([s * (f - .0045), 0, 0], [s * (f + .0005), 0, 0], .0055, .005, 6); M.set({ col: LOGAM, metal: .9 }); M.cyl([s * (f + .0005), 0, 0], [s * (f + .004), 0, 0], .0027, .0027, 6); M.set({ metal: 0 });
 }
 // ---- corak bodi digambar di kanvas: x = u (kiri belakang, kanan depan), y = v
+// semua corak memakai geometri yang sama: bangun sekali dengan warna penanda, lalu ganti byte warnanya
+const TANDA = ['#010203', '#020301', '#030102'], dasarMobil = {};
+export function modelCorak(k, lod) {
+  const c = dasarMobil[k.velg ? lod : lod + 2] ||= modelMobil(TANDA[0], lod, k.velg && TANDA[1], TANDA[2]), b = c.v.slice(0), u = new Uint8Array(b), g = [k.ak, k.velg, k.bendera || k.a].map(h => h && hex(h).map(q => q * 255)), t = TANDA.map(h => { const w = new Uint8Array(3); w.set(hex(h).map(q => q * 255)); return w; });
+  for (let i = 0, o = 20; i < c.nv; i++, o += VSIZE) for (let j = 0; j < 3; j++) if (g[j] && u[o] === t[j][0] && u[o + 1] === t[j][1] && u[o + 2] === t[j][2]) { u[o] = g[j][0]; u[o + 1] = g[j][1]; u[o + 2] = g[j][2]; break; }
+  return { ...c, v: b };
+}
 export const CORAK = [
   { nama: 'Surya Purnama', surya: 1, bendera: '#ff5a12', a: '#e2f200', b: '#0a2fa8', c: '#ffffff', t: '#0a2fa8', ak: '#e2f200', velg: '#dcec00' },
   { nama: 'Perak Malam', bendera: '#e01a22', a: '#8f9299', b: '#0d0e11', c: '#e8eaee', t: '#d3121c', ak: '#9aa0a8' }, { nama: 'Biru Samudra', a: '#0f62e0', b: '#0b0f18', c: '#a9e4ff', t: '#ff6a13', ak: '#1f7bff' },
