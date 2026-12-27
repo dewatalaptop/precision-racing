@@ -84,10 +84,10 @@ export function modelCorak(k, lod) {
   return { ...c, v: b };
 }
 export const CORAK = ASPAL ? [   // mobil touring: satu bodi (js/touring.js), empat warna; tx = letak roda ke samping
-  { id: 'lb', nama: 'Hijau', a: '#62d40c', b: '#101113', tx: .0905, roda: { velg: '#1b1c1f', bibir: '#26272b', jari: 10, ganda: .0017, l0: .0007, l1: .0009, dalam: .0066, mur: '#3a3c40', rem: '#62d40c', logam: .55, kasar: .32 } },
-  { id: 'lb', nama: 'Oranye', a: '#ff6200', b: '#101113', tx: .0905, roda: { velg: '#1b1c1f', bibir: '#26272b', jari: 10, ganda: .0017, l0: .0007, l1: .0009, dalam: .0066, mur: '#3a3c40', rem: '#ffd21f', logam: .55, kasar: .32 } },
-  { id: 'lb', nama: 'Putih', a: '#eceef1', b: '#101113', tx: .0905, roda: { velg: '#1b1c1f', bibir: '#26272b', jari: 10, ganda: .0017, l0: .0007, l1: .0009, dalam: .0066, mur: '#3a3c40', rem: '#d8141c', logam: .55, kasar: .32 } },
-  { id: 'lb', nama: 'Biru', a: '#1450e0', b: '#101113', tx: .0905, roda: { velg: '#1b1c1f', bibir: '#26272b', jari: 10, ganda: .0017, l0: .0007, l1: .0009, dalam: .0066, mur: '#3a3c40', rem: '#ffd21f', logam: .55, kasar: .32 } }] : [
+  { id: 'lb', nama: 'Hijau', a: '#62d40c', b: '#101113', tx: .0915, roda: { velg: '#1b1c1f', bibir: '#26272b', jari: 10, ganda: .0017, l0: .0007, l1: .0009, dalam: .0066, mur: '#3a3c40', rem: '#62d40c', logam: .55, kasar: .32 } },
+  { id: 'lb', nama: 'Oranye', a: '#ff6200', b: '#101113', tx: .0915, roda: { velg: '#1b1c1f', bibir: '#26272b', jari: 10, ganda: .0017, l0: .0007, l1: .0009, dalam: .0066, mur: '#3a3c40', rem: '#ffd21f', logam: .55, kasar: .32 } },
+  { id: 'lb', nama: 'Putih', a: '#eceef1', b: '#101113', tx: .0915, roda: { velg: '#1b1c1f', bibir: '#26272b', jari: 10, ganda: .0017, l0: .0007, l1: .0009, dalam: .0066, mur: '#3a3c40', rem: '#d8141c', logam: .55, kasar: .32 } },
+  { id: 'lb', nama: 'Biru', a: '#1450e0', b: '#101113', tx: .0915, roda: { velg: '#1b1c1f', bibir: '#26272b', jari: 10, ganda: .0017, l0: .0007, l1: .0009, dalam: .0066, mur: '#3a3c40', rem: '#ffd21f', logam: .55, kasar: .32 } }] : [
   { nama: 'Surya Purnama', surya: 1, bendera: '#ff5a12', a: '#e2f200', b: '#0a2fa8', c: '#ffffff', t: '#0a2fa8', ak: '#e2f200', velg: '#dcec00' },
   { nama: 'Perak Malam', bendera: '#e01a22', a: '#8f9299', b: '#0d0e11', c: '#e8eaee', t: '#d3121c', ak: '#9aa0a8' }, { nama: 'Biru Samudra', a: '#0f62e0', b: '#0b0f18', c: '#a9e4ff', t: '#ff6a13', ak: '#1f7bff' },
   { nama: 'Oranye Bara', a: '#ff5a12', b: '#121214', c: '#ffd9a8', t: '#ff5a12', ak: '#ff7a1a' }, { nama: 'Hijau Rimba', a: '#46b81c', b: '#0e1310', c: '#e4ffd2', t: '#2f9a10', ak: '#4fc21a' }];

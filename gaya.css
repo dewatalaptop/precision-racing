@@ -58,6 +58,7 @@ ol{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:2px 
 #tGas{height:clamp(112px,40vh,172px);background:#e8481cb8}.tb.on{background:var(--ink);color:#1b1210;text-shadow:none;border-color:var(--ink)}.tb.on svg{fill:#1b1210}#tGas.on{background:var(--kuning);border-color:var(--kuning)}
 @media(orientation:portrait){.tb{width:20vw;height:112px}#tSetir{left:calc(14px + var(--s))}#tPedal{right:calc(14px + var(--k))}.kidal #tSetir{right:calc(14px + var(--k))}.kidal #tPedal{left:calc(14px + var(--s))}#tSetir,#tPedal{gap:6px;bottom:calc(40px + var(--b))}}
 #versi{font-size:14px;opacity:.8}
+#menu header #versi{font-size:14px;margin-top:6px}#menu header #kredit{font-size:12px;opacity:.8;margin-top:2px}#kredit a{color:inherit}
 #jarak{font-size:15px;font-variant-numeric:tabular-nums}
 #hUrut{display:grid;gap:3px}#hUrut li{display:grid;grid-template-columns:22px 14px 1fr auto;gap:8px;align-items:center;color:var(--ink)}#hUrut li.aku{color:var(--kuning)}#hUrut i{width:14px;height:14px;border-radius:3px}
 #iPenuh{font-size:15px;color:#d9c3b2}

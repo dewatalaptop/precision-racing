@@ -4,3 +4,4 @@ Balap mobil RC 4x4 skala 1/10 di browser. WebGL2 tanpa pustaka, tanpa build.
 - `node tools/uji.js` fisika & pilot; `node tools/uji-ui.cjs` sentuh + balapan penuh; `node tools/foto.cjs menu,balap:12:1` foto; `node tools/laju.cjs 0` kecepatan GPU
 - `python tools/aset.py` mengolah ulang aset dari assets/raw (Poly Haven, CC0: meadow_2, gravelly_sand, forrest_ground_01, rock_face_03)
 - Rilis: naikkan `V` di sw.js
+- Mobil touring: `node tools/bodi-aventador.mjs` -> assets/touring/bodi.bin. Dasar: [Lamborghini Aventador LP700-4 (untextured)](https://sketchfab.com/3d-models/lamborghini-aventador-lp700-4-untextured-44fd5d7d9b6246c0953e57cd6fb60588) karya Todarac, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Perubahan: logo, tulisan merek, dan velg asli dibuang; kit bodi lebar, sayap, lampu, dan stiker ditambahkan; disederhanakan.

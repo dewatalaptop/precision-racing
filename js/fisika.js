@@ -76,10 +76,10 @@ export class Mobil {
           let gx = fx * ca + lx * sa, gy = fy * ca + ly * sa, gz = fz * ca + lz * sa, dn = gx * nx + gy * ny + gz * nz; gx -= dn * nx; gy -= dn * ny; gz -= dn * nz; const gl = 1 / Math.hypot(gx, gy, gz); gx *= gl; gy *= gl; gz *= gl;
           const sx = ny * gz - nz * gy, sy = nz * gx - nx * gz, sz = nx * gy - ny * gx;  // sisi kiri
           const vl = px * gx + py * gy + pz * gz, vs = px * sx + py * sy + pz * sz, sf2 = r.surf = permukaan(wx, wz);
-          const mu = (sf2 === 0 ? 1.12 : sf2 === 1 ? (ASPAL ? .98 : .84) : .74) * this.setir.gigit[r.sz < 0 ? 1 : 0] * (1.06 - Math.min(.22, Fz * .006));
+          const mu = (sf2 === 0 ? 1.12 : sf2 === 1 ? (ASPAL ? .86 : .84) : .74) * this.setir.gigit[r.sz < 0 ? 1 : 0] * (1.06 - Math.min(.22, Fz * .006));
           const av = Math.abs(vl), k1 = (r.om * S.r - vl) / Math.max(av, 1.8) / .16, k2 = -vs / (av + .55) / .17, rho = Math.hypot(k1, k2) + 1e-6;
           const c = rho < 1 ? rho * (1.5 - .5 * rho * rho) : .84 + .16 / (1 + (rho - 1) * .55), fm = mu * Fz * c / rho; let f1 = fm * k1, f2 = fm * k2; if (this.setir.samping < 1) { const e = Math.hypot(k1 * this.setir.samping, k2) + 1e-6, d = e < 1 ? e * (1.5 - .5 * e * e) : .84 + .16 / (1 + (e - 1) * .55); f2 = mu * Fz * d / e * k2; }  // ban tetap menggigit ke samping saat digas
-          const gel = (sf2 === 2 ? .085 : sf2 === 1 ? .05 : .022) * Fz * clamp(vl * 3, -1, 1); // hambatan gelinding
+          const gel = (sf2 === 2 ? .085 : sf2 === 1 ? (ASPAL ? .11 : .05) : .022) * Fz * clamp(vl * 3, -1, 1); // hambatan gelinding
           r.slip = Math.hypot(r.om * S.r - vl, vs); gaya0 = f1; f1 -= gel;
           this.gaya(nx * Fz + gx * f1 + sx * f2, ny * Fz + gy * f1 + sy * f2, nz * Fz + gz * f1 + sz * f2, rx, ry + .012 * uy, rz);
         }

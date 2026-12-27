@@ -74,7 +74,7 @@ export { pipaL, pipaR, profil };
 export const tinggi = new Float32Array(N * N), lat = new Float32Array(N * N).fill(99), sepanjang = T.aspal ? new Float32Array(N * N) : null, kerb = T.aspal ? new Uint8Array(N * N) : null;
 const pp = new Uint8Array(N * N);
 // dalam fungsi (bukan tingkat modul) supaya dipercepat mesin JS: ini bagian termahal saat memuat
-(function medan(tinggi, lat, pp, J, profil, dasarJ, pipaL, pipaR, N, CELL, HALF, HW, K, D0, D1, DR) {
+(function medan(tinggi, lat, pp, J, profil, dasarJ, pipaL, pipaR, N, CELL, HALF, HW, K, D0, D1, DR, MR) {
   const near = new Int32Array(N * N).fill(-1), d2 = new Float32Array(N * N).fill(1e9), R = 5.5, rc = Math.ceil(R / CELL), n = J.n, Jx = J.x, Jz = J.z, Jk = J.k, sn = J.yaw.map(Math.sin), cs = J.yaw.map(Math.cos);
   const cap = i => { const ci = Math.round((Jx[i] + HALF) / CELL), cj = Math.round((Jz[i] + HALF) / CELL); for (let b = -rc; b <= rc; b++) { const zz = (cj + b) * CELL - HALF - Jz[i], zz2 = zz * zz; let o = (cj + b) * N + ci - rc, xx = (ci - rc) * CELL - HALF - Jx[i]; for (let a = -rc; a <= rc; a++, o++, xx += CELL) { const d = xx * xx + zz2; if (d < d2[o]) { d2[o] = d; near[o] = i; } } } };
   for (let i = 0; i < n; i++) cap(i);
@@ -85,18 +85,18 @@ const pp = new Uint8Array(N * N);
       const o = j * N + i, x = i * CELL - HALF, q = near[o]; let h = K && Math.hypot(x - K[0], z - K[1]) < K[2] + 3.5 ? dasar(x, z) : ((b17[i] - .5) * D0 + (b7[i] - .5) * D1) * sm(62, 46, Math.sqrt(x * x + z * z * 1.3225));
       if (q >= 0) {
         const fx = sn[q], fz = cs[q], dx = x - Jx[q], dz = z - Jz[q], t = clamp((dx * fx + dz * fz) / J.ds, -1, 1), l = dx * fz - dz * fx, q2 = (q + (t > 0 ? 1 : n - 1)) % n, w = Math.abs(t), w1 = 1 - w, a = Math.abs(l);
-        lat[o] = l; if (DR) { sepanjang[o] = (q + t) * J.ds; let km = 0; for (let e = -7; e <= 7; e++) km += Jk[(q + e + n) % n]; if (km / 15 * Math.sign(l) > .085) kerb[o] = 1; } if (l > 0 ? pipaL[q] : pipaR[q]) pp[o] = 1;
-        const k = Jk[q] * w1 + Jk[q2] * w, tilt = clamp(k * 1.5, -.2, .2), tp = DR ? 1.25 : .3;
+        lat[o] = l; if (DR) { sepanjang[o] = (q + t) * J.ds; let km = 0; for (let e = -7; e <= 7; e++) km += Jk[(q + e + n) % n]; let ke = 0; for (let e = 22; e <= 44; e++) ke += Jk[(q - e + n * 2) % n]; if (km / 15 * Math.sign(l) > .07 || (ke / 23 * -Math.sign(l) > .075 && Math.abs(km / 15) < .07)) kerb[o] = 1; /* sisi dalam tikungan & sisi luar di pintu keluarnya */ } if (l > 0 ? pipaL[q] : pipaR[q]) pp[o] = 1;
+        const k = Jk[q] * w1 + Jk[q2] * w, tilt = clamp(k * 1.5, -.2, .2) * MR, tp = DR ? 2 : .3;
         let ht = dasarJ[q] * w1 + dasarJ[q2] * w + (profil[q] * w1 + profil[q2] * w) * sm(HW + .95, HW + .1, a) - tilt * clamp(l, -HW - tp, HW + tp);
         if (l * k < 0 && !DR) ht += .24 * sm(1.1, 2.5, a) * Math.min(1, Math.abs(k) * 7) * sm(4.2, 2.9, a);
-        const m = (DR ? sm(HW + 3.9, HW + 1.25, a) : sm(HW + 2.9, HW + .35, a)); h = h * (1 - m) + ht * m;
-        if (a > HW) h += (b2[i] - .5) * .09 * (DR ? sm(HW + 1.2, HW + 2.2, a) : sm(HW, HW + 1, a));
+        const m = (DR ? sm(HW + 4.5, HW + 2, a) : sm(HW + 2.9, HW + .35, a)); h = h * (1 - m) + ht * m;
+        if (a > HW) h += (b2[i] - .5) * .09 * (DR ? sm(HW + 1.9, HW + 3, a) : sm(HW, HW + 1, a));
       } else h += (b2[i] - .5) * .09;
       tinggi[o] = h;
     }
   };
   for (let j = 0; j < N; j++) baris(j);
-})(tinggi, lat, pp, J, profil, dasarJ, pipaL, pipaR, N, CELL, HALF, HW, T.kubangan, T.dasar[0], T.dasar[1], T.aspal);
+})(tinggi, lat, pp, J, profil, dasarJ, pipaL, pipaR, N, CELL, HALF, HW, T.kubangan, T.dasar[0], T.dasar[1], T.aspal, T.miring ?? 1);
 const bil = (A, x, z) => { let u = (x + HALF) / CELL, v = (z + HALF) / CELL; u = u < 0 ? 0 : u > N - 1.001 ? N - 1.001 : u; v = v < 0 ? 0 : v > N - 1.001 ? N - 1.001 : v; const i = u | 0, j = v | 0, f = u - i, g = v - j, o = j * N + i; return (A[o] * (1 - f) + A[o + 1] * f) * (1 - g) + (A[o + N] * (1 - f) + A[o + N + 1] * f) * g; };
 export const tinggiDi = (x, z) => bil(tinggi, x, z);
 const sel = (x, z) => clamp(Math.round((z + HALF) / CELL), 0, N - 1) * N + clamp(Math.round((x + HALF) / CELL), 0, N - 1);
@@ -105,10 +105,10 @@ export const latDi = (x, z) => lat[sel(x, z)] > 90 ? 99 : bil(lat, x, z);
 export function tanah(x, z) {
   let h = bil(tinggi, x, z); const o = sel(x, z), l0 = Math.abs(lat[o]);
   if (pp[o] && l0 > HW - .2 && l0 < HW + .2) { const d = Math.abs(bil(lat, x, z)) - HW, q = PIPE_R * PIPE_R - d * d; if (q > 0) h += Math.sqrt(q) + .012; }
-  return h + (l0 > HW + (T.aspal ? 1.2 : .25) ? (noise(x * 9, z * 9) - .5) * .02 : T.aspal ? 0 : (noise(x * 7, z * 7) - .5) * .005);
+  return h + (l0 > HW + (T.aspal ? 2 : .25) ? (noise(x * 9, z * 9) - .5) * .02 : T.aspal ? 0 : (noise(x * 7, z * 7) - .5) * .005);
 }
 // 0 lintasan padat, 1 tanah gembur, 2 rumput
-export const permukaan = (x, z) => { const a = Math.abs(lat[sel(x, z)]); return a < HW + (T.aspal ? .25 : .1) ? 0 : a < HW + .9 ? 1 : 2; };
+export const permukaan = (x, z) => { const a = Math.abs(lat[sel(x, z)]); return a < HW + (T.aspal ? .4 : .1) ? 0 : a < HW + (T.aspal ? 2.2 : .9) ? 1 : 2; };
 
 // ---- benda diam: {jenis,x,z,yaw,r,h,...}; r = jari-jari tabrakan
 const diAir = (x, z) => T.kubangan && Math.hypot(x - T.kubangan[0], z - T.kubangan[1]) < T.kubangan[2] + 1.2;

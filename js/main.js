@@ -16,7 +16,7 @@ if (CFG.tanpaBantu !== 1) { CFG.tsm = 0; CFG.tanpaBantu = 1; delete CFG.bantu; }
 const simpan = () => { try { localStorage.setItem('laterit.v1', JSON.stringify(CFG)); } catch { } };
 const TEG = { latihan: { p: .5, s: 1, n: 'Latihan 50%' }, sport: { p: 1, s: 1, n: '2S Sport' }, liar: { p: 1, s: 1.36, n: '3S Liar' } }, MAHIR = { santai: [.78, .74, .82], sedang: [.9, .86, .93], jago: [1.03, .97, 1] };
 // ---- keadaan
-const WARNA = ASPAL ? 'cat' : 'warna'; const RK = TREK === 'sirkuit' ? 'rekor' : 'rekor_' + TREK; let kawanan = null, R, mode = 'muat', jedaOn = false, waktu = 0, acc = 0, tHitung = 0, tBalap = 0, LAP = 3; const mobil = [0, 1, 2, 3].map(i => { const m = new Mobil(); m.id = i; m.corak = i; m.T = new Float32Array(NT * 12); m.mekar = new Float32Array(4); m.debu = 0; m.jl = [null, null, null, null]; m.sekitar = []; return m; }), P = mobil[0]; let pilot = [];
+const WARNA = ASPAL ? 'cat' : 'warna'; const RK = TREK === 'sirkuit' ? 'rekor' : 'rekor_' + TREK + (ASPAL ? '2' : ''); /* touring2: tata letak baru sejak versi 14 */ let kawanan = null, R, mode = 'muat', jedaOn = false, waktu = 0, acc = 0, tHitung = 0, tBalap = 0, LAP = 3; const mobil = [0, 1, 2, 3].map(i => { const m = new Mobil(); m.id = i; m.corak = i; m.T = new Float32Array(NT * 12); m.mekar = new Float32Array(4); m.debu = 0; m.jl = [null, null, null, null]; m.sekitar = []; return m; }), P = mobil[0]; let pilot = [];
 const kam = { mode: CFG.kamera, e: [0, 1, 0], t: [0, 0, 0], u: [0, 1, 0], v: [0, 0, 0], fov: .9, yaw: 0, dekat: .05 };
 // ---- masukan: roda kemudi & pelatuk
 const inp = { st: 0, gas: 0, sL: null, sR: null, k: {}, ks: 0, kg: 0, pad: false };
@@ -108,7 +108,7 @@ function antena(m, dt) {
   for (let k = 0; k < 2; k++) { const b = k * 2, t = -(g[0] * R[b] + g[1] * R[3 + b] + g[2] * R[6 + b]); const n = 4, h = Math.min(dt, .05) / n; for (let i = 0; i < n; i++) { a.v[k] += (t * 1.5 - A[k] * 260 - a.v[k] * 5.5) * h; A[k] += a.v[k] * h; } }
   if (R[4] < .1) { const s = A[1] > 0 ? 1 : -1; A[1] += (s * .3 - A[1]) * Math.min(1, dt * 12); } const l = Math.hypot(A[0], A[1]), mx = R[4] < .1 ? .3 : .17; if (l > mx) { A[0] *= mx / l; A[1] *= mx / l; a.v[0] *= .5; a.v[1] *= .5; }
 }
-const VERSI = 13; $('versi').textContent = 'Versi ' + VERSI;
+const VERSI = 14; $('versi').textContent = 'Versi ' + VERSI; $('kredit').hidden = !ASPAL;
 // ---- lingkar utama
 function langkah(n) {
   for (let i = 0; i < n; i++) { const a = aktif(); if (i % 8 === 0 && (mode === 'balap' || mode === 'selesai')) { for (const p of pilot) p.kemudi(DT * 8, a); if (mode === 'selesai') { if (!P.auto) P.auto = new Pilot(P, .6); P.auto.kemudi(DT * 8, a); } } for (const m of a) m.langkah(); for (let x = 0; x < a.length; x++) for (let y = x + 1; y < a.length; y++) senggol(a[x], a[y]); }
