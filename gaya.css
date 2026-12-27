@@ -55,3 +55,4 @@ ol{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:2px 
 .tb{width:clamp(92px,15vw,132px);height:clamp(98px,33vh,146px);display:grid;place-content:center;justify-items:center;background:#1b1210a6;border:2px solid #fff6;border-radius:14px;font-size:17px;font-weight:800}.tb svg{width:42px;height:42px;fill:var(--ink)}
 #tGas{height:clamp(112px,40vh,172px);background:#e8481cb8}.tb.on{background:var(--ink);color:#1b1210;text-shadow:none;border-color:var(--ink)}.tb.on svg{fill:#1b1210}#tGas.on{background:var(--kuning);border-color:var(--kuning)}
 @media(orientation:portrait){.tb{width:20vw;height:112px}#tSetir{left:calc(14px + var(--s))}#tPedal{right:calc(14px + var(--k))}.kidal #tSetir{right:calc(14px + var(--k))}.kidal #tPedal{left:calc(14px + var(--s))}#tSetir,#tPedal{gap:6px;bottom:calc(40px + var(--b))}}
+#versi{font-size:14px;opacity:.8}

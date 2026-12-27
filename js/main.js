@@ -99,6 +99,7 @@ function antena(m, dt) {
   for (let k = 0; k < 2; k++) { const b = k * 2, t = -(g[0] * R[b] + g[1] * R[3 + b] + g[2] * R[6 + b]); const n = 4, h = Math.min(dt, .05) / n; for (let i = 0; i < n; i++) { a.v[k] += (t * 1.5 - A[k] * 260 - a.v[k] * 5.5) * h; A[k] += a.v[k] * h; } }
   if (R[4] < .1) { const s = A[1] > 0 ? 1 : -1; A[1] += (s * .3 - A[1]) * Math.min(1, dt * 12); } const l = Math.hypot(A[0], A[1]), mx = R[4] < .1 ? .3 : .17; if (l > mx) { A[0] *= mx / l; A[1] *= mx / l; a.v[0] *= .5; a.v[1] *= .5; }
 }
+const VERSI = 10; $('versi').textContent = 'Versi ' + VERSI;
 // ---- lingkar utama
 function langkah(n) {
   for (let i = 0; i < n; i++) { const a = aktif(); if (i % 8 === 0 && (mode === 'balap' || mode === 'selesai')) { for (const p of pilot) p.kemudi(DT * 8, a); if (mode === 'selesai') { if (!P.auto) P.auto = new Pilot(P, .6); P.auto.kemudi(DT * 8, a); } } for (const m of a) m.langkah(); for (let x = 0; x < a.length; x++) for (let y = x + 1; y < a.length; y++) senggol(a[x], a[y]); }
@@ -143,5 +144,10 @@ $('muatT').textContent = `Menyiapkan ${TR.nama.toLowerCase()}…`; CFG.trek = TR
   try { const c = await (await fetch(TR.aset + 'cahaya.json')).json(); await Promise.all(L.map(f => new Promise((ok, no) => { const i = new Image(); i.onload = () => { img[f.split('.')[0]] = i; ke(++n / L.length * .5); ok(); }; i.onerror = () => no(new Error('Gagal memuat ' + f)); i.src = (SAMA.includes(f) ? 'assets/' : TR.aset) + f; }))); if (TR.satwa.length) try { const r = await fetch('assets/satwa.bin'); if (!r.ok) throw new Error(r.status); kawanan = new Kawanan(bacaSatwa(await r.arrayBuffer())); } catch (e) { kawanan = null; console.warn('satwa tidak termuat', e.message); } R = await buatPerender($('gl'), [img, c], ke, kawanan); }
   catch (e) { console.error(e); $('muatT').textContent = /WebGL2/.test(e.message) ? 'Browser ini belum mendukung WebGL2. Perbarui browser atau iOS ke versi 15 ke atas.' : 'Gagal memuat. Periksa koneksi, lalu muat ulang halaman.'; return; }
   mode = 'menu'; keMenu(); $('muat').className = ''; if (UJI) { window.__G = { kawanan, TREK, R, mobil, P, kam, CFG, D, mulai, maju, sajikan, keMenu, jeda, kembali, gantiKamera, get mode() { return mode; }, inp, tek, set auto(v) { this._a = v ? new Pilot(P, v) : null; }, sim(t, fps = 60) { for (let i = 0; i < t * fps; i++) { maju(1 / fps); if (this._a && (mode === 'balap' || mode === 'bebas')) { this._a.kemudi(1 / fps, mobil); inp.paksa = [P.belok, P.gas]; } else inp.paksa = null; const a = aktif(); for (const m of a) { m.roda.forEach(r => r.pL += clamp(r.L - r.pL, -.05, .05)); tulang(m, m.T); } kamera(1 / fps); if (mode !== 'menu') for (const m of a) emisi(m, 1 / fps); gerakDebu(1 / fps); } hud(.1); }, setLv(v) { lv = v; tetap = true; layar(); } }; } else requestAnimationFrame(t => { tl = t; bingkai(t); });
-  if ('serviceWorker' in navigator && /\.web\.app$|^dewatalaptop/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator && /\.web\.app$|^dewatalaptop/.test(location.hostname)) {
+    const sw = navigator.serviceWorker, ada = !!sw.controller; let baru = false;
+    sw.addEventListener('controllerchange', () => { baru = ada; });
+    setInterval(() => { if (baru && mode === 'menu') { baru = false; location.reload(); } }, 500);   // versi baru dipasang hanya saat di garasi, tidak memotong balapan
+    sw.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); })).catch(() => { });
+  }
 })();
