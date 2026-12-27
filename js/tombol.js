@@ -4,7 +4,7 @@ import { SPEK } from './fisika.js';
 const SPEK_TZ2 = 2 * SPEK.tz, KUNCI = SPEK.kunci;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // aspal: tombol ditahan penuh = sudut roda depan tepat di batas cengkeraman untuk laju itu, jadi belokan selalu terjawab dan tidak pernah berlebihan
-export const SA = { lat: 14, slip: .1, isi: 8, lepas: 11 };
+export const SA = { lat: 15, slip: .07, isi: 7, lepas: 11 };
 export class Halus {
   constructor() { this.st = 0; this.gas = 0; }
   langkah(dt, arah, gas, v) {   // arah: +1 kiri, -1 kanan; gas: +1 gas, -1 rem
