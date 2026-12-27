@@ -20,7 +20,7 @@ export function kulit(u, v, angkat = 0) {               // u 0 (belakang)..1 (de
   if (angkat) { const l = Math.hypot(p[0], (p[1] - .01) * 1.6, (z > .15 ? (z - .15) * 2.5 : 0)) || 1; p[0] += p[0] / l * angkat; p[1] += (p[1] - .01) * 1.6 / l * angkat; p[2] += (z > .15 ? (z - .15) * 2.5 : z < -.18 ? -.05 : 0) / l * angkat; } return p;
 }
 const HITAM = hex('#1a1b1d'), KARET = hex('#1e1d1c'), LOGAM = hex('#c9ccd0'), ABU = hex('#6e7278');
-export function modelMobil(aksen = '#1f6fff', lod = 0, aksenB = '#17181a') {
+export function modelMobil(aksen = '#1f6fff', lod = 0, aksenB) {
   const M = new Mesh(); M.lod = lod; const AK = hex(aksen), U = z => (z - ZB) / (ZA - ZB);
   // --- bodi lexan
   M.set({ bone: 0, kind: 1, rough: .1, metal: 0, col: [1, 1, 1] }); { const NU = lod ? 30 : 60, vs = []; for (let k = 0; k < 6; k++) { const n = (lod ? [1, 1, 1, 1, 1, 2] : [2, 3, 1, 3, 1, 4])[k]; for (let j = 0; j < n; j++) vs.push(PV[k] + (PV[k + 1] - PV[k]) * j / n); } vs.push(1); const full = [...vs.map(q => q / 2), ...vs.slice(0, -1).reverse().map(q => 1 - q / 2)], st = M.nv; M.grid(NU, full.length - 1, (u, w) => { const t = w * (full.length - 1), i = Math.min(full.length - 2, Math.floor(t)); return kulit(u, full[i] + (full[i + 1] - full[i]) * (t - i)); });
@@ -46,7 +46,7 @@ export function modelMobil(aksen = '#1f6fff', lod = 0, aksenB = '#17181a') {
   M.set({ col: AK, rough: .28, metal: .85 }); M.cyl([-.03, -.004, -.1], [-.03, -.004, -.035], .018, .018, 12); for (let i = 0; i < 6; i++) M.cyl([-.03, -.004, -.092 + i * .0095], [-.03, -.004, -.088 + i * .0095], .0195, .0195, 12);
   M.set({ col: hex('#2a2d33'), rough: .5, metal: 0 }); M.box([-.03, -.012, .04], [.034, .028, .045]);
   for (const s of [1, -1]) { M.box([0, -.012, s * S.tz], [.056, .036, .062], .7, .8); M.box([0, s > 0 ? .008 : .018, s * (S.tz + .008)], [.086, .044, .006], 1.18); }   // gardan & menara peredam
-  for (let w = 0; w < 4; w++) roda(M, 1 + w, w % 2 ? -1 : 1, AK, w < 2);
+  for (let w = 0; w < 4; w++) roda(M, 1 + w, w % 2 ? -1 : 1, AK, w < 2, aksenB);
   // --- porok roda + gardan
   for (let w = 0; w < 4; w++) { const s = w % 2 ? -1 : 1; M.set({ bone: 5 + w, kind: 0, col: HITAM, rough: .5, metal: 0 }); M.box([-s * .026, 0, 0], [.012, .036, .02]); M.box([-s * .034, .012, 0], [.014, .008, .012]); M.set({ col: LOGAM, metal: .9, rough: .35 }); M.cyl([-s * .034, 0, 0], [-s * .012, 0, 0], .006, .006, 8); }
   // --- lengan: +z lokal dari engsel dalam ke porok
@@ -56,7 +56,7 @@ export function modelMobil(aksen = '#1f6fff', lod = 0, aksenB = '#17181a') {
     M.set({ bone: 17 + w, col: hex('#d8dade'), metal: .9, rough: .25 }); const n = lod ? 4 : 6, sg = lod ? 4 : 9; M.grid(n * sg, lod ? 3 : 5, (u, v) => { const a = u * n * 6.2831853, b = v * 6.2831853, r = .0102 + Math.cos(b) * .0011; return [Math.cos(a) * r, Math.sin(a) * r, u + Math.sin(b) * .016]; }); M.set({ col: hex('#e8eaee') }); M.cyl([0, 0, .4], [0, 0, 1.02], .0024, .0024, 6, false); M.set({ col: HITAM, metal: 0 }); M.cyl([0, 0, .98], [0, 0, 1.05], .0105, .0095, 10); }
   return M.data();
 }
-function roda(M, bone, s, AK, depan) {
+function roda(M, bone, s, AK, depan, cincin) {
   const R = S.r, W = depan ? .0255 : .031, lod = M.lod; M.set({ bone, kind: 2, col: KARET, rough: .9, metal: 0 }); const tebal = depan ? 0 : .0036;
   const pr = [[W * .93, .0365]]; const rad = x => R - tebal - Math.pow(Math.abs(x) / W, 3.2) * .0085;
   if (depan) { pr.push([W, .042], [W * .99, .047]); for (const x of lod ? [.95, .5, 0, -.5, -.95] : [.94, .8]) pr.push([x * W, rad(x * W)]); if (!lod) { for (const g of [.62, .22, -.22, -.62]) for (const [d, h] of [[.05, 0], [.035, .0026], [-.035, .0026], [-.05, 0]]) pr.push([(g + d) * W, rad(g * W) - h]); pr.push([-.8 * W, rad(.8 * W)], [-.94 * W, rad(.94 * W)]); } pr.push([-W * .99, .047], [-W, .042]); }
@@ -66,12 +66,13 @@ function roda(M, bone, s, AK, depan) {
   M.col = hex('#272625'); if (depan) { const n = lod ? 0 : 26; for (let i = 0; i < n; i++) for (const e of [1, -1]) blk(e * W * .8, (i + (e > 0 ? 0 : .5)) / n * 6.2831853, .0036, .0044, rad(W * .8) - .001, .0024, e * .9); }
   else { const n = lod ? 12 : 21; for (let i = 0; i < n; i++) { const t = i / n * 6.2831853, h = Math.PI / n; blk(0, t, .0052, .0062, rad(0) - .001, .0048, .25); for (const e of [1, -1]) { blk(e * .0122, t + h, .0050, .0058, rad(.0122) - .001, .0048, e * .25); blk(e * .0238, t + (i % 2 ? .02 : -.02), .0052, .0060, rad(.0238) - .001, .0048, 0); if (!lod) blk(e * .0296, t + h, .0022, .0046, rad(.0296) - .002, .0045, 0); } } }
   // velg plastik hitam: cincin luar, 6 pasang jari, baut
-  const f = W - .0005, V = hex('#1f2023'); M.set({ kind: 0, col: V, rough: .42 }); M.lathe([[s * f * .93, .0372], [s * (f + .0006), .0366], [s * (f + .0004), .0338], [s * (f - .004), .0325], [s * (f - .016), .0315]], 30); M.lathe([[-s * f * .93, .037], [-s * (f - .003), .032], [s * (f - .016), .0315]], 20); M.set({ col: hex('#050506'), rough: .95 }); M.lathe([[s * (f - .0165), .0315], [s * (f - .0165), 0]], 16);
+  const f = W - .0005, V = hex('#1f2023'); M.set({ kind: 0, col: cincin ? hex(cincin) : V, rough: .42 }); M.lathe([[s * f * .93, .0372], [s * (f + .0006), .0366], [s * (f + .0004), .0338], [s * (f - .004), .0325], [s * (f - .016), .0315]], 30); M.col = V; M.lathe([[-s * f * .93, .037], [-s * (f - .003), .032], [s * (f - .016), .0315]], 20); M.set({ col: hex('#050506'), rough: .95 }); M.lathe([[s * (f - .0165), .0315], [s * (f - .0165), 0]], 16);
   for (let i = 0; i < 6; i++) for (const e of [-1, 1]) { const a = i / 6 * 6.2831853, c = Math.cos(a), q = Math.sin(a); M.set({ col: hex('#2a2b2f'), rough: .62 }); M.X = p => [p[0], p[1] * c - p[2] * q, p[1] * q + p[2] * c]; const o = [[s * (f - .0055), .007, e * .0005], [s * (f - .001), .0342, e * .0006], [s * (f - .001), .0342, e * .0092], [s * (f - .0055), .007, e * .0042]], b = o.map(p => [s * (f - .015), p[1], p[2]]); M.quad(...o); if (!lod) for (let k = 0; k < 4; k++) M.quad(o[k], o[(k + 1) % 4], b[(k + 1) % 4], b[k]); if (!lod) { M.set({ col: hex('#55585e'), metal: .6 }); M.cyl([s * (f - .001), .0352, e * .0055], [s * (f + .0012), .0352, e * .0055], .0011, .0011, 5); M.set({ metal: 0 }); } M.X = null; }
   M.set({ col: V, rough: .45 }); M.cyl([s * (f - .014), 0, 0], [s * (f - .0045), 0, 0], .0098, .0092, 12); M.set({ col: AK, metal: .85, rough: .28 }); M.cyl([s * (f - .0045), 0, 0], [s * (f + .0005), 0, 0], .0055, .005, 6); M.set({ col: LOGAM, metal: .9 }); M.cyl([s * (f + .0005), 0, 0], [s * (f + .004), 0, 0], .0027, .0027, 6); M.set({ metal: 0 });
 }
 // ---- corak bodi digambar di kanvas: x = u (kiri belakang, kanan depan), y = v
 export const CORAK = [
+  { nama: 'Surya Purnama', surya: 1, a: '#e2f200', b: '#0a2fa8', c: '#ffffff', t: '#0a2fa8', ak: '#e2f200', velg: '#dcec00' },
   { nama: 'Perak Malam', a: '#8f9299', b: '#0d0e11', c: '#e8eaee', t: '#d3121c', ak: '#9aa0a8' }, { nama: 'Biru Samudra', a: '#0f62e0', b: '#0b0f18', c: '#a9e4ff', t: '#ff6a13', ak: '#1f7bff' },
   { nama: 'Oranye Bara', a: '#ff5a12', b: '#121214', c: '#ffd9a8', t: '#ff5a12', ak: '#ff7a1a' }, { nama: 'Hijau Rimba', a: '#46b81c', b: '#0e1310', c: '#e4ffd2', t: '#2f9a10', ak: '#4fc21a' }];
 export function corakBodi(k, W = 1024) {
@@ -81,7 +82,18 @@ export function corakBodi(k, W = 1024) {
   const kilap = (z0, z1, a, b) => { const q = g.createLinearGradient(X(z0), 0, X(z1), 0); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
   // berkas garis tipis yang merapat, ciri khas grafis truk ini
   const garis = (z0, v0, dz, dv, n, lz, lv, w = 2) => { g.strokeStyle = k.c; for (let i = 0; i < n; i++) { g.lineWidth = w * px * (1 - i / n * .6); const e = i * (1 + i * .05); g.beginPath(); g.moveTo(X(z0 + dz * e), V((v0 + dv * e) / 2)); g.lineTo(X(z0 + dz * e + lz), V((v0 + dv * e + lv) / 2)); g.stroke(); } };
+  // corak matahari & bulan: dasar kuning neon, sapuan biru, bintang
+  const bintang = (z, v, r, w) => { g.save(); g.translate(X(z), V(v / 2)); g.scale(1, .55); g.fillStyle = w; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, q = (i % 2 ? .42 : 1) * r * px; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); g.restore(); };
+  const surya = () => {
+    poli(k.a, [.22, 0], [-.22, 0], [-.22, 1], [.22, 1]);
+    // spatbor depan & sisi: lidah biru melengkung bertepi putih
+    const lidah = (w, d) => { g.fillStyle = w; g.beginPath(); g.moveTo(X(.22), V((.2 - d) / 2)); g.bezierCurveTo(X(.13), V((.24 - d) / 2), X(.09), V((.44 + d) / 2), X(.052 - d * .1), V((.40 + d) / 2)); g.bezierCurveTo(X(.066), V(.15), X(.05), V(.06), X(.03 - d * .1), V(0)); g.lineTo(X(.22), V(0)); g.fill(); g.beginPath(); g.moveTo(X(-.22), V(0)); g.lineTo(X(-.056 + d * .1), V(0)); g.bezierCurveTo(X(-.05 + d * .1), V(.09), X(-.085), V(.13 + d / 2), X(-.1), V(.2 + d / 2)); g.bezierCurveTo(X(-.13), V(.27 + d / 2), X(-.17), V(.22 + d / 2), X(-.22), V(.25 + d / 2)); g.fill(); };
+    lidah('#fff', .05); lidah(k.b, 0); poli('#111216', [.22, 0], [-.22, 0], [-.22, .035], [.22, .035]);
+    for (const [z, v, r] of [[.1, .3, 9], [.118, .2, 6], [.085, .14, 7], [-.12, .3, 10], [-.145, .4, 7], [-.165, .27, 9], [-.185, .4, 6], [-.105, .14, 6]]) bintang(z, v, r, k.a);
+    poli(k.b, [-.09, .7], [-.21, .62], [-.21, 1], [-.17, 1], [-.14, .84]); poli('#fff', [-.078, .69], [-.09, .69], [-.142, .84], [-.17, 1], [-.158, 1], [-.13, .83]); for (const [z, v, r] of [[-.16, .72, 8], [-.18, .84, 10], [-.19, .7, 6]]) bintang(z, v, r, k.a);
+  };
   cerm(() => {
+    if (k.surya) surya(); else {
     // kap & spatbor depan: pecahan miring berbentuk V
     poli(kilap(.21, .07, k.a, k.a + 'aa'), [.212, .5], [.165, .46], [.115, .6], [.078, .56], [.078, .7], [.12, .8], [.15, 1], [.185, 1], [.17, .78], [.2, .66]); poli(k.b, [.178, .54], [.15, .56], [.125, .68], [.143, .74], [.16, .66]); poli(k.c, [.15, .52], [.138, .54], [.108, .7], [.126, .76], [.12, .69]);
     poli(kilap(.13, .075, k.a, k.c), [.128, 1], [.106, .8], [.09, .76], [.1, 1]); garis(.17, .68, -.004, .012, 7, -.018, .12, 1.6);
@@ -91,6 +103,7 @@ export function corakBodi(k, W = 1024) {
     // spatbor belakang & atap
     poli(kilap(-.09, -.2, k.a, k.b), [-.092, .3], [-.13, .22], [-.2, .3], [-.205, .44], [-.15, .4], [-.1, .44]); poli(k.c, [-.1, .26], [-.108, .24], [-.128, .42], [-.112, .42]); garis(-.135, .1, -.0055, .006, 9, -.004, .3);
     poli(kilap(0, -.21, k.a, k.a + 'aa'), [.0, .665], [-.075, .665], [-.045, .82], [-.075, 1], [-.03, 1], [-.004, .86]); poli(k.a, [-.095, .67], [-.15, .6], [-.205, .6], [-.205, .74], [-.17, .86], [-.19, 1], [-.12, 1], [-.1, .84]); poli(k.c, [-.066, .67], [-.082, .67], [-.056, .82], [-.088, 1], [-.074, 1], [-.044, .82]); poli(k.b, [-.13, .7], [-.165, .67], [-.15, .82], [-.135, .84]); poli(k.c, [-.158, .64], [-.17, .64], [-.153, .8], [-.17, .94], [-.158, .94], [-.142, .8]); garis(-.086, .5, -.006, 0, 12, -.012, .17);
+    }
     // kaca
     const ka = '#07090c', bk = '#3a3d43'; poli(bk, [.052, .468], [.012, .668], [-.074, .668], [-.09, .468]); poli(ka, [.044, .485], [.01, .65], [-.028, .65], [-.03, .485]); poli('#15181d', [-.034, .485], [-.032, .65], [-.07, .65], [-.082, .485]); g.strokeStyle = '#4b5058'; g.lineWidth = px; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(X(-.036 - i * .005), V(.245)); g.lineTo(X(-.036 - i * .005 + .002), V(.323)); g.stroke(); }
     poli(ka, [.0665, .705], [.0665, 1], [.004, 1], [.004, .705]); poli('#ffffff26', [.06, .73], [.012, .73], [.012, .755], [.06, .775]); poli('#d3121c', [-.079, .52], [-.0745, .52], [-.0735, .6], [-.078, .6]);
@@ -99,8 +112,16 @@ export function corakBodi(k, W = 1024) {
   const F = "'Arial Black','Roboto Condensed',Impact,sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   // sisi: skala tegak .6 mengimbangi bentangan tekstur; kiri dibalik penuh supaya terbaca di kedua sisi
   const sisi = (t, z, v, s, w, garisT, wg = '#fff') => { for (const e of [1, 0]) { g.save(); g.translate(X(z), V(e ? v : 1 - v)); g.scale(e ? -1 : 1, e ? -.6 : .6); g.font = `italic 900 ${s * px}px ${F}`; if (garisT) { g.lineWidth = garisT * px; g.strokeStyle = wg; g.strokeText(t, 0, 0); } g.fillStyle = w; g.fillText(t, 0, 0); g.restore(); } };
+  if (k.surya) {
+    sisi('07', .004, .118, 128, k.a, 15, k.b); sisi('LATERIT', -.082, .06, 25, '#fff');
+    // kap: separuh matahari, separuh bulan
+    g.save(); g.translate(X(.128), V(.5)); g.scale(1, .5); const r = 74 * px; g.save(); g.beginPath(); g.rect(-2 * r, -2 * r, 4 * r, 2 * r); g.clip(); g.fillStyle = '#ff7a00'; g.beginPath(); for (let i = 0; i <= 96; i++) { const a = i / 96 * 6.2832, q = r * (1.24 + .2 * Math.sin(a * 12)); g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); g.fillStyle = '#ffd000'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.fillStyle = '#d23c00'; g.beginPath(); g.ellipse(r * .22, -r * .42, r * .17, r * .1, 0, 0, 7); g.fill(); g.lineWidth = 7 * px; g.strokeStyle = '#d23c00'; g.beginPath(); g.arc(r * .05, 0, r * .55, 3.3, 4.3); g.stroke(); g.restore();
+    g.save(); g.beginPath(); g.rect(-2 * r, 0, 4 * r, 2 * r); g.clip(); g.fillStyle = k.b; g.beginPath(); g.arc(0, 0, r * 1.36, 0, 7); g.fill(); g.fillStyle = '#eef3ff'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.fillStyle = '#b9c8ee'; for (const [x, y, q] of [[-.45, .4, .16], [.5, .55, .12], [-.05, .78, .1], [.72, .22, .08]]) { g.beginPath(); g.arc(x * r, y * r, q * r, 0, 7); g.fill(); } g.fillStyle = k.b; g.beginPath(); g.ellipse(r * .22, r * .42, r * .17, r * .06, 0, 0, 7); g.fill(); g.lineWidth = 7 * px; g.strokeStyle = k.b; g.beginPath(); g.arc(r * .05, 0, r * .55, 2, 2.95); g.stroke(); g.restore(); g.strokeStyle = '#101a4a'; g.lineWidth = 4 * px; g.beginPath(); g.arc(0, 0, r, 0, 7); g.moveTo(-r, 0); g.lineTo(r, 0); g.stroke(); g.restore();
+    g.save(); g.translate(X(-.045), V(.5)); g.rotate(Math.PI / 2); g.scale(1, 1.9); g.font = `italic 900 ${80 * px}px ${F}`; g.lineWidth = 11 * px; g.strokeStyle = '#fff'; g.strokeText('07', 0, 0); g.fillStyle = k.b; g.fillText('07', 0, 0); g.restore();
+  } else {
   sisi('LATERIT', -.008, .137, 76, k.t, 11); sisi('BRUSHLESS', -.026, .058, 35, '#fff', 5, k.b);
   g.save(); g.translate(X(.0), V(.5)); g.rotate(Math.PI / 2); g.scale(1, 1); g.font = `italic 900 ${17 * px}px ${F}`; g.fillStyle = '#fff'; g.fillText('LATERIT', 0, 6 * px); g.restore();
+  }
   // sayap: terbaca dari belakang
   const y0 = .855 * H; g.fillStyle = '#141518'; g.fillRect(0, y0, W, H - y0); g.fillStyle = k.a; g.fillRect(W * .19, y0, W * .62, H); g.save(); g.translate(W / 2, .925 * H); g.scale(1, .55); g.font = `italic 900 ${92 * px}px ${F}`; g.lineWidth = 12 * px; g.strokeStyle = '#fff'; g.strokeText('LATERIT', 0, 0); g.fillStyle = k.t; g.fillText('LATERIT', 0, 0); g.restore();
   return c;

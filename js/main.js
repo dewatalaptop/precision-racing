@@ -9,6 +9,7 @@ const $ = i => document.getElementById(i), clamp = (v, a, b) => v < a ? a : v > 
 // ---- pengaturan
 const CFG = { kendali: 'tombol', bantu: .8, warna: 0, tegangan: 'sport', lawan: 'santai', kamera: 0, sens: 1, expo: .35, dual: 1, trim: 0, tsm: .6, kidal: false, mutu: 'auto', suara: true, rekor: 0 };
 try { Object.assign(CFG, JSON.parse(localStorage.getItem('laterit.v1') || '{}')); } catch { }
+if (CFG.corakV !== 2) { CFG.warna = 0; CFG.corakV = 2; }   // urutan corak berubah: mulai dari corak pertama
 const simpan = () => { try { localStorage.setItem('laterit.v1', JSON.stringify(CFG)); } catch { } };
 const TEG = { latihan: { p: .5, s: 1, n: 'Latihan 50%' }, sport: { p: 1, s: 1, n: '2S Sport' }, liar: { p: 1, s: 1.36, n: '3S Liar' } }, MAHIR = { santai: [.78, .74, .82], sedang: [.9, .86, .93], jago: [1.03, .97, 1] };
 // ---- keadaan
