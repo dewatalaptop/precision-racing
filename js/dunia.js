@@ -1,4 +1,5 @@
 // Dunia: sirkuit, permukaan tanah (peta tinggi), dan letak rintangan. Satuan meter, skala asli.
+import { T } from './trek.js';
 export const S = 128, N = 1024, CELL = S / N, HALF = S / 2, HW = 2.05;   // HW: setengah lebar lintasan
 export const PIPE_R = 0.05;
 export const PAGAR = { x0: -52, x1: 47, z0: -38, z1: 33.5 };
@@ -12,7 +13,7 @@ export function noise(x, y) {
 }
 export function acak(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-const P = [[-26,24.5],[-10,25],[10,25],[27,23.5],[37,16.5],[36,6],[26,1.5],[15,6],[4,10.5],[-6,7.5],[-8,-2],[0,-8.5],[14,-9.5],[27,-10],[36.5,-16],[35.5,-26],[25,-30],[10,-27.5],[-6,-23],[-20,-26],[-32,-28.5],[-42,-21],[-40,-10.5],[-28,-6],[-22,2],[-28,9.5],[-39,11],[-44,18],[-37,24]];
+const P = T.P;
 
 // garis tengah: Catmull-Rom lalu disampel ulang tiap ±0,25 m
 export const jalur = (() => {
@@ -41,16 +42,10 @@ export const sDekat = (px, pz) => dekat(px, pz) * J.ds;
 export const S_MULAI = sDekat(2, 25);
 
 // gundukan & lompatan sepanjang lintasan: u = jarak dari awal rintangan
-const fitur = [
-  { s: sDekat(29, 21.5) - 28, L: 6.4, f: u => ramp(u, 1.7, 2.6, 2.1, .3) },                     // meja rendah di lintasan lurus utama
-  { s: sDekat(22, 2.5), L: 9.6, f: u => .075 * (1 - Math.cos(u / 1.92 * 2 * Math.PI)) * .5 }, // jalan keriting (whoops)
-  { s: sDekat(6, -9.2), L: 8.4, f: u => ramp(u, 2.3, 3.4, 2.7, .44) },                           // meja besar
-  { s: sDekat(22, -29.6), L: 9.5, f: u => ramp(u, 1.9, .5, 1.7, .34) + ramp(u - 4.8, 1.8, .5, 2.4, .32) }, // lompat ganda
-  { s: sDekat(-1, -24.2), L: 8, f: u => .12 * (1 - Math.cos(u / 2.667 * 2 * Math.PI)) * .5 },  // gelombang irama
-  { s: sDekat(-35, -7.6), L: 7.2, f: u => ramp(u, 1.8, 2.4, 3, .32) },
-];
+const fitur = T.fitur(ramp).map(([x, z, geser, L, f, laju, jauh]) => ({ s: sDekat(x, z) + geser, L, f, laju, jauh }));
 function ramp(u, a, b, c, h) { if (u <= 0 || u >= a + b + c) return 0; if (u < a) return h * Math.pow(u / a, 1.25); if (u < a + b) return h * (1 - .06 * Math.sin((u - a) / b * Math.PI)); const t = (u - a - b) / c; return h * (1 - t * t * (3 - 2 * t)); }
-const dasar = (x, z) => { const tepi = sm(62, 46, Math.hypot(x, z * 1.15)); return ((noise(x / 17 + 9, z / 17 + 4) - .5) * 1.5 + (noise(x / 7 + 3, z / 7 + 8) - .5) * .35) * tepi; };
+/* permukaan air kubangan: AIR_Y */ const dasar = (x, z) => { const tepi = sm(62, 46, Math.hypot(x, z * 1.15)); const h = ((noise(x / 17 + 9, z / 17 + 4) - .5) * T.dasar[0] + (noise(x / 7 + 3, z / 7 + 8) - .5) * T.dasar[1]) * tepi, K = T.kubangan; if (!K) return h; const d = Math.hypot(x - K[0], z - K[1]) + (noise(x * .5, z * .5) - .5) * 1.4; return h + (AIR_Y - .16 - h) * sm(K[2] + 2.6, K[2] - 1.6, d); };
+export const AIR_Y = -.32;
 
 const profil = new Float64Array(J.n);
 for (let i = 0; i < J.n; i++) {
@@ -107,15 +102,23 @@ export function tanah(x, z) {
 export const permukaan = (x, z) => { const a = Math.abs(lat[sel(x, z)]); return a < HW + .1 ? 0 : a < HW + .9 ? 1 : 2; };
 
 // ---- benda diam: {jenis,x,z,yaw,r,h,...}; r = jari-jari tabrakan
-export const benda = [];
+const diAir = (x, z) => T.kubangan && Math.hypot(x - T.kubangan[0], z - T.kubangan[1]) < T.kubangan[2] + 1.2;
+export const benda = [], flora = [];
 {
   const rnd = acak(77), tambah = (jenis, x, z, r, h, o = {}) => benda.push({ jenis, x, z, r, h, yaw: rnd() * 6.28, s: 1, y: tinggiDi(x, z), ...o });
   // ban mobil bekas ditanam di sisi luar tikungan tajam
-  for (let i = 0; i < J.n; i += 5) { const k = J.k[i]; if (Math.abs(k) > .115) { const sd = -Math.sign(k), d = (HW + 1.15) * sd; const x = J.x[i] + Math.cos(J.yaw[i]) * d, z = J.z[i] - Math.sin(J.yaw[i]) * d; if (Math.abs(latDi(x, z)) > HW + .7 && benda.every(b => Math.hypot(b.x - x, b.z - z) > .72)) tambah('ban', x, z, .32, .2, { yaw: J.yaw[i] }); } }
+  if (T.ban) for (let i = 0; i < J.n; i += 5) { const k = J.k[i]; if (Math.abs(k) > .115) { const sd = -Math.sign(k), d = (HW + 1.15) * sd; const x = J.x[i] + Math.cos(J.yaw[i]) * d, z = J.z[i] - Math.sin(J.yaw[i]) * d; if (Math.abs(latDi(x, z)) > HW + .7 && benda.every(b => Math.hypot(b.x - x, b.z - z) > .72)) tambah('ban', x, z, .32, .2, { yaw: J.yaw[i] }); } }
   // bal jerami di titik pengereman
-  for (const [px, pz, sd] of [[30, 22.6, -1], [33, -12.5, 1], [-30, -28.4, 1], [-10, 4, 1], [-41, -22, -1], [25.5, 1.4, -1]]) { const i = dekat(px, pz); for (let q = 0; q < 2; q++) { const d = sd * (HW + 1.9), a = (i + q * 5) % J.n, x = J.x[a] + Math.cos(J.yaw[a]) * d, z = J.z[a] - Math.sin(J.yaw[a]) * d; if (Math.abs(latDi(x, z)) > HW + 1.1) tambah('jerami', x, z, .42, .45, { yaw: J.yaw[a] + (q ? .12 : -.05) }); } }
-  for (let i = 10; i < J.n; i += 36) { const sd = i % 72 < 36 ? 1 : -1, d = sd * (HW + .55), x = J.x[i] + Math.cos(J.yaw[i]) * d, z = J.z[i] - Math.sin(J.yaw[i]) * d; if (Math.abs(latDi(x, z)) > HW + .3 && benda.every(b => Math.hypot(b.x - x, b.z - z) > .7)) tambah('kerucut', x, z, .07, .2, { yaw: rnd() * 6 }); }
-  let c = 0; while (c < 95) { const x = -51 + rnd() * 97, z = -37 + rnd() * 69; const a = Math.abs(latDi(x, z)); if (a < HW + 1.2 || (Math.abs(x) < 5 && z > 28)) continue; const s = .07 + Math.pow(rnd(), 3) * .5; if (a < HW + 1.4 + s) continue; tambah('batu', x, z, s * .85, s * .8, { s }); c++; }
+  for (const [px, pz, sd] of T.jerami) { const i = dekat(px, pz); for (let q = 0; q < 2; q++) { const d = sd * (HW + 1.9), a = (i + q * 5) % J.n, x = J.x[a] + Math.cos(J.yaw[a]) * d, z = J.z[a] - Math.sin(J.yaw[a]) * d; if (Math.abs(latDi(x, z)) > HW + 1.1) tambah('jerami', x, z, .42, .45, { yaw: J.yaw[a] + (q ? .12 : -.05) }); } }
+  if (T.ban) for (let i = 10; i < J.n; i += 36) { const sd = i % 72 < 36 ? 1 : -1, d = sd * (HW + .55), x = J.x[i] + Math.cos(J.yaw[i]) * d, z = J.z[i] - Math.sin(J.yaw[i]) * d; if (Math.abs(latDi(x, z)) > HW + .3 && benda.every(b => Math.hypot(b.x - x, b.z - z) > .7)) tambah('kerucut', x, z, .07, .2, { yaw: rnd() * 6 }); }
+  let c = 0; while (c < T.batu) { const x = -51 + rnd() * 97, z = -37 + rnd() * 69; const a = Math.abs(latDi(x, z)); if (a < HW + 1.2 || (Math.abs(x) < 5 && z > 28)) continue; const s = .07 + Math.pow(rnd(), 3) * .5; if (a < HW + 1.4 + s || diAir(x, z)) continue; tambah('batu', x, z, s * .85, s * .8, { s }); c++; }
+  const lepas = (x, z, j) => benda.every(b => Math.hypot(b.x - x, b.z - z) > j + b.r), petak = (n, jr, f) => { for (let q = 0, m = 0; q < n * 60 && m < n; q++) { const x = PAGAR.x0 + 1 + rnd() * (PAGAR.x1 - PAGAR.x0 - 2), z = PAGAR.z0 + 1 + rnd() * (PAGAR.z1 - PAGAR.z0 - 2); if (Math.abs(latDi(x, z)) < HW + jr || (Math.abs(x) < 6 && z > 27) || diAir(x, z) || !lepas(x, z, jr * .4)) continue; f(x, z); m++; } };
+  // batang rebah di sisi luar tikungan: beberapa lingkaran tabrakan sepanjang batang
+  for (const [px, pz, sd] of T.batang || []) { const i = dekat(px, pz), d = sd * (HW + 1.5), x = J.x[i] + Math.cos(J.yaw[i]) * d, z = J.z[i] - Math.sin(J.yaw[i]) * d, y = J.yaw[i] + (rnd() - .5) * .3; if (Math.abs(latDi(x, z)) < HW + 1.1) continue; const pj = 1.5 + rnd() * .7; for (let q = -4; q <= 4; q++) tambah(q ? 'maya' : 'batang', x + Math.sin(y) * q / 4 * pj, z + Math.cos(y) * q / 4 * pj, .24, .42, { yaw: y, pj }); }
+  petak(T.tunggul || 0, 1.3, (x, z) => tambah('tunggul', x, z, .3, .42)); petak(T.rayap || 0, 1.5, (x, z) => { const s = .6 + rnd() * .8; tambah('rayap', x, z, .34 * s, 1.1 * s, { s }); });
+  // flora: pohon berbatang ikut bertabrakan
+  for (const f of T.flora) { const ada = []; for (let q = 0; q < f.n * 50 && ada.length < f.n; q++) { const lr = f.t === 'rimba' || f.t === 'akasia' ? 9 : 1, x = PAGAR.x0 - lr + rnd() * (PAGAR.x1 - PAGAR.x0 + lr * 2), z = PAGAR.z0 - lr + rnd() * (PAGAR.z1 - PAGAR.z0 + lr * 2), a = Math.abs(latDi(x, z)), s = f.s[0] + Math.pow(rnd(), 1.4) * (f.s[1] - f.s[0]); if (a < HW + f.hindar * (.7 + .3 * s) || diAir(x, z) || Math.hypot(x * .7, z - 31) < (lr > 1 ? 7.5 : 4)) continue; if (lr === 1 && noise(x * .22 + 60, z * .22) < .42) continue; if (ada.some(o => Math.hypot(o.x - x, o.z - z) < f.jr * (.75 + .25 * s)) || !lepas(x, z, lr > 1 ? .5 : .1)) continue; const o = { t: f.t, x, z, y: tinggiDi(x, z) - .03, s, yaw: rnd() * 6.283, w: rnd() }; ada.push(o); flora.push(o); }
+    for (const o of ada) if (f.t === 'rimba' || f.t === 'akasia') tambah('pohon', o.x, o.z, (f.t === 'rimba' ? .24 : .17) * o.s, 6); }
   for (const x of [-2.3, 2.3]) for (const z of [30.2, 32.4]) tambah('tiang', x, z, .07, 3);
 }
 // garis balap: garis tengah yang diregangkan di dalam lebar lintasan
@@ -127,8 +130,7 @@ export const garis = (() => {
   for (let i = 0; i < n; i++) { const a = (i + n - 2) % n, b = (i + 2) % n; let d = Math.atan2(x[b] - x[i], z[b] - z[i]) - Math.atan2(x[i] - x[a], z[i] - z[a]); d = Math.atan2(Math.sin(d), Math.cos(d)); k[i] = d / (2 * ds); }
   for (let i = 0; i < n; i++) v[i] = Math.min(17, Math.sqrt(7.2 / Math.max(.02, Math.abs(k[i]))));
   // batas kecepatan di rintangan supaya pendaratan pas
-  const cap = (px, pz, len, sp) => { const a = Math.floor(dekat(px, pz) / st) % n; for (let q = -3; q < len / ds; q++) v[(a + q + n) % n] = Math.min(v[(a + q + n) % n], sp); };
-  cap(6, -9.2, 3, 7.4); cap(22, -29.6, 8, 6.4); cap(-35, -7.6, 2, 6); cap(22, 2.5, 10, 7.5); cap(-1, -24.2, 8, 7.5); { const q = fitur[0].s / ds | 0; for (let i = -3; i < 3; i++) v[(q + i + n) % n] = Math.min(v[(q + i + n) % n], 10.5); }
+  for (const f of fitur) { const a = Math.floor(((f.s % J.L + J.L) % J.L) / ds); for (let q = -3; q < f.jauh / ds; q++) v[(a + q + n) % n] = Math.min(v[(a + q + n) % n], f.laju); }
   for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) { const b = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[b] ** 2 + 2 * 5.2 * ds)); }
   return { n, ds, x, z, k, v, st };
 })();
