@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Laterit RC</title>
+<meta name="claude:search" content="Game balap mobil RC 3D di browser ponsel: truk off-road 4x4 skala 1/10 di sirkuit tanah dengan lompatan, pipa pembatas, dan tiga lawan. Dikendalikan roda kemudi dan pelatuk seperti remote pistol, dengan kamera kejar, mata pilot, dan FPV.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#1b1210"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="ikon/180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="gaya.css"></head>
+<body><canvas id="gl"></canvas>
+<div id="kendali" aria-label="Area kendali: sisi kiri kemudi, sisi kanan pelatuk"></div>
+<div id="hud">
+ <div id="balap"><b id="pos">1/4</b><div><span id="lap">Putaran 1/3</span><span id="jam">0:00.00</span></div></div>
+ <svg id="peta" viewBox="-49 -35 92 68" aria-hidden="true"></svg>
+ <div id="tele"><div><b id="kmj">0</b><i>km/j</i></div><div class="bat"><span id="batI"></span></div><p><span id="volt">8.4</span> V <span id="suhu">31</span>°C</p></div>
+ <nav><button id="bJeda" aria-label="Jeda"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><button id="bKam" aria-label="Ganti kamera"><svg viewBox="0 0 24 24"><path d="M4 7h4l1.5-2h5L16 7h4v12H4zM12 9.5a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4z" fill-rule="evenodd"/></svg></button><button id="bBalik" aria-label="Tegakkan atau kembalikan mobil"><svg viewBox="0 0 24 24"><path d="M12 5V1.5L6.5 6 12 10.5V7.5a5 5 0 1 1-5 5H4.5A7.5 7.5 0 1 0 12 5z"/></svg></button></nav>
+ <div id="kemudi"><svg id="roda" viewBox="-50 -50 100 100"><circle r="41" fill="none" stroke="#17120f" stroke-width="17"/><circle r="48.5" fill="none" stroke="#fff5" stroke-width="1.5"/><g stroke="#d9dbde" stroke-width="7"><path d="M0 0V-34M0 0L29 17M0 0L-29 17"/></g><circle r="10" fill="#d9dbde"/><circle r="5" fill="#e8481c"/><path d="M-4-49h8v16h-8z" fill="#e8481c"/></svg></div>
+ <div id="pelatuk"><em>rem</em><div id="alur"><span id="isi"></span></div><div id="jari"><svg viewBox="0 0 60 64"><path d="M14 6h32c5 0 8 4 7 9-3 11-3 23 0 34 1 5-2 9-7 9H14c-5 0-8-4-7-9 3-11 3-23 0-34-1-5 2-9 7-9z" fill="#17120f" stroke="#fff5" stroke-width="1.5"/><path d="M17 20h26M16 28h28M16 36h28M17 44h26" stroke="#d9dbde" stroke-width="3" stroke-linecap="round"/></svg></div><em>gas</em></div>
+ <div id="hitung"></div><div id="salah">Arah terbalik</div><div id="toast" role="status"></div>
+ <div id="petunjuk"><p><b>Geser kiri/kanan</b>putar roda kemudi</p><p><b>Tarik ke bawah: gas. Dorong ke atas: rem</b>berhenti, lepas, lalu dorong lagi untuk mundur</p></div>
+</div>
+<section id="menu" class="panel"><header><h1>Laterit</h1><p id="rek">Sirkuit tanah, 3 putaran</p></header>
+ <div class="isi"><label>Corak bodi</label><div id="warna"></div><label>Baterai</label><div id="teg" class="seg"></div><label>Lawan</label><div id="lwn" class="seg"></div>
+ <div class="aksi"><button id="mBalap" class="utama">Balapan</button><button id="mBebas">Jalan bebas</button><button id="mAtur">Setelan remote</button></div></div></section>
+<section id="jedaP" class="panel kotak"><h2>Dijeda</h2><div class="aksi"><button id="jLanjut" class="utama">Lanjut</button><button id="jUlang">Mulai ulang</button><button id="jAtur">Setelan remote</button><button id="jMenu">Ke garasi</button></div></section>
+<section id="hasil" class="panel kotak"><h2 id="hPos"></h2><dl><div><dt>Total</dt><dd id="hTotal"></dd></div><div><dt>Putaran terbaik</dt><dd id="hBest"></dd></div><div><dt>Rekormu</dt><dd id="hRek"></dd></div></dl><ol id="hLap"></ol><div class="aksi"><button id="hUlang" class="utama">Balapan lagi</button><button id="hMenu">Ke garasi</button></div></section>
+<section id="atur" class="panel kotak"><h2>Setelan remote</h2><div class="gulir">
+ <label>Kepekaan kemudi <output></output><input type="range" id="oSens" min=".6" max="1.8" step=".1"></label>
+ <label>Expo kemudi <output></output><input type="range" id="oExpo" min="0" max=".8" step=".05"></label>
+ <label>Dual rate <output></output><input type="range" id="oDual" min=".5" max="1" step=".05"></label>
+ <label>Trim <output></output><input type="range" id="oTrim" min="-1" max="1" step=".1"></label>
+ <label>Bantuan stabilitas <output></output><input type="range" id="oTsm" min="0" max="1" step=".05"></label>
+ <div class="brs">Posisi tangan<div id="oKidal" class="seg"></div></div><div class="brs">Grafik<div id="oMutu" class="seg"></div></div><div class="brs">Suara<div id="oSuara" class="seg"></div></div>
+ <button id="bLayar">Layar penuh</button></div><div class="aksi"><button id="aTutup" class="utama">Selesai</button></div></section>
+<div id="muat" class="on"><h1>Laterit</h1><div><span id="muatI"></span></div><p id="muatT">Menyiapkan sirkuit…</p></div>
+<script type="module" src="js/main.js"></script></body></html>

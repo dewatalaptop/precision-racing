@@ -1,0 +1,1 @@
+{"hosting":{"site":"laterit-rc","public":".","ignore":["firebase.json","package.json","**/.*","**/.*/**","tools/**","assets/raw/**","uji-foto/**","**/node_modules/**","*.md"],"headers":[{"source":"**/*.@(js|css|html)","headers":[{"key":"Cache-Control","value":"public, max-age=300"}]},{"source":"sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}]}}

@@ -1,0 +1,17 @@
+import * as D from '../js/dunia.js'; import { Mobil, DT, senggol } from '../js/fisika.js'; import { Pilot } from '../js/lawan.js';
+let ok = 0, no = 0; const cek = (n, b, x = '') => { b ? ok++ : no++; console.log(b ? 'LULUS' : 'GAGAL', n, x); };
+const J = D.jalur; console.log('panjang lintasan', J.L.toFixed(1), 'k maks', Math.max(...J.k.map(Math.abs)).toFixed(3), 'benda', D.benda.length);
+const run = (m, t, f) => { for (let i = 0; i < t / DT; i++) { f && f(i * DT); m.langkah(); } };
+const a = J.yaw[Math.round(D.S_MULAI / J.ds) % J.n];
+{ const m = new Mobil(); m.taruh(-20, 25, a); run(m, 2); cek('diam stabil', Math.hypot(...m.v) < .03 && m.nK === 4, `v=${Math.hypot(...m.v).toFixed(4)} L=${m.roda.map(r => r.L.toFixed(3))} y=${(m.p[1] - D.tanah(m.p[0], m.p[2])).toFixed(3)}`);
+  const y0 = m.yaw(); let t10 = 0, mx = 0; run(m, 1.3, t => { m.gas = 1; if (!t10 && m.vf > 10) t10 = t; mx = Math.max(mx, m.vf); }); cek('akselerasi 0-36 km/j', t10 > .5 && t10 < 1.4, t10 + ' s, v=' + m.vf.toFixed(1)); cek('lurus', Math.abs(m.yaw() - y0) < .25, (m.yaw() - y0).toFixed(3));
+  m.gas = 0; run(m, .05); let x0 = m.p.slice(), v0 = m.vf; run(m, 3, () => m.gas = -1); cek('rem berhenti', Math.abs(m.vf) < .5, `dari ${v0.toFixed(1)} jarak ${Math.hypot(m.p[0] - x0[0], m.p[2] - x0[2]).toFixed(1)}`);
+  run(m, .1, () => m.gas = 0); run(m, 1, () => m.gas = -1); cek('mundur setelah netral', m.vf < -1, m.vf.toFixed(2)); }
+{ const m = new Mobil(); m.taruh(-30, 24.6, a); m.setir.tsm = 0; run(m, .6, () => m.gas = .3); const y0 = m.yaw(); run(m, .35, () => { m.belok = .5; m.gas = .25; }); cek('belok kiri = yaw naik', m.yaw() > y0 + .15, (m.yaw() - y0).toFixed(2)); }
+for (const s of [1, -1]) { const m = new Mobil(); m.taruh(-20, 25, a); m.p[1] += 3; run(m, .1); for (const r of m.roda) r.om = 100; if (s < 0) m.esc = 'maju'; run(m, .3, () => m.gas = s); cek(s > 0 ? 'gas di udara: hidung naik' : 'rem di udara: hidung turun', m.R[5] * s > .1, 'fy=' + m.R[5].toFixed(2)); }
+{ const m = new Mobil(); m.taruh(-20, 25, a); m.q = [0, 0, 1, 0]; m.p[1] += .15; m.rot(); run(m, 2); cek('terbalik terdeteksi', m.terbalik > .5 && m.R[4] < -.5, 'uy=' + m.R[4].toFixed(2)); m.tegakkan(); run(m, 2.5); cek('tegak lagi', m.R[4] > .9, m.R[4].toFixed(2)); }
+{ const m = new Mobil(); m.taruh(-20, 25, a); m.p[1] += 1.5; run(m, 3); cek('jatuh 1,5 m tetap waras', m.R[4] > .9 && Math.hypot(...m.v) < .1); }
+for (const s of [1, .88, .8]) { const m = new Mobil(); const i0 = Math.round(D.S_MULAI / J.ds); m.taruh(J.x[i0], J.z[i0], J.yaw[i0]); const p = new Pilot(m, s); let i = p.i, tot = 0, t = 0, reset = 0, putar = [], tl = 0, udara = 0, vm = 0; const T0 = performance.now(), ot = m.taruh.bind(m); m.taruh = (...q) => { reset++; if (reset < 9) console.log('   reset @', q.map(v => v.toFixed(0)).join()); ot(...q); };
+  while (t < 170 && putar.length < 3) { if (Math.round(t / DT) % 8 === 0) p.kemudi(DT * 8); m.langkah(); t += DT; vm = Math.max(vm, m.vf); if (m.udara > 0) udara += DT; let d = p.i - i; if (d < -D.garis.n / 2) d += D.garis.n; if (d > D.garis.n / 2) d -= D.garis.n; tot += d; i = p.i; if (tot >= D.garis.n * (putar.length + 1)) { putar.push(+(t - tl).toFixed(1)); tl = t; } }
+  cek('pilot ' + s + ' 3 putaran', putar.length === 3 && reset < 3, `${putar} reset ${reset} udara ${udara.toFixed(1)}s vmaks ${(vm * 3.6).toFixed(0)} km/j cpu/detik-sim ${((performance.now() - T0) / t).toFixed(1)}ms`); }
+console.log(ok, 'lulus', no, 'gagal');

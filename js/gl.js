@@ -1,0 +1,225 @@
+// Perender WebGL2 mandiri. Cahaya matahari + langit diambil dari foto HDR yang sama dengan latar, bayangan diam dipanggang sekali saat mulai.
+import * as D from './dunia.js';
+import { modelMobil, corakBodi, CORAK, NT } from './mobil.js';
+import { bangunSirkuit, atlasSpanduk } from './sirkuit.js';
+import { VSIZE } from './bentuk.js';
+const { N, S, HALF } = D;
+
+// ---- matriks (kolom-mayor)
+export const mul = (a, b, o = new Float32Array(16)) => { for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
+const persp = (f, a, n, z) => { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]; };
+const orto = (w, h, n, z) => [1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -2 / (z - n), 0, 0, 0, -(z + n) / (z - n), 1];
+const nrm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const lihat = (e, t, u = [0, 1, 0]) => { const z = nrm([e[0] - t[0], e[1] - t[1], e[2] - t[2]]), x = nrm(crs(u, z)), y = crs(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]; };
+
+const UMUM = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2DShadow;
+uniform vec3 uSun,uSunE,uSH[9],uEye; uniform sampler2D uSky;
+vec3 irr(vec3 n){ return max(vec3(0),uSH[0]*.282095+.488603*(uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x)+1.092548*(uSH[4]*n.x*n.y+uSH[5]*n.y*n.z+uSH[7]*n.x*n.z)+.315392*uSH[6]*(3.*n.z*n.z-1.)+.546274*uSH[8]*(n.x*n.x-n.y*n.y)); }
+vec3 TM(vec3 x){ x*=1.0; x=clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.); return pow(x,vec3(1./2.2)); }
+vec3 pano(vec3 d){ return textureLod(uSky,vec2(atan(d.z,d.x)*.15915494+.5,(1.5707963-asin(clamp(d.y,-1.,1.)))*.5658842),0.).rgb; }
+float kabut(vec3 p){ return smoothstep(47.,61.,length(p.xz*vec2(.98,1.12)+vec2(2.,2.))); }
+`;
+const VS_MOBIL = UMUM + `
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT; layout(location=3) in vec4 aC; layout(location=4) in vec3 aM;
+uniform vec4 uB[${NT * 3}]; uniform mat4 uVP,uSM; uniform sampler2D uL; uniform float uMekar[4];
+out vec3 P,Nn,Lp; out vec2 T; out vec4 C; flat out vec3 M; out vec4 Q; out float Sh;
+void main(){ int b=int(aM.y+.5)*3; vec3 p=aP; if(b>0&&b<15){ float r=length(p.yz); p.yz*=1.+uMekar[b/3-1]*smoothstep(.036,.057,r); }
+ vec4 q=vec4(p,1.); P=vec3(dot(uB[b],q),dot(uB[b+1],q),dot(uB[b+2],q)); Nn=vec3(dot(uB[b].xyz,aN),dot(uB[b+1].xyz,aN),dot(uB[b+2].xyz,aN));
+ Lp=aP; T=aT; C=aC; M=vec3(aM.x/255.,aM.yz); Q=uSM*vec4(P+normalize(Nn)*.004,1.); Sh=smoothstep(.25,.75,textureLod(uL,(P.xz+uSun.xz/uSun.y*(P.y-uB[1].w+.06)+${HALF}.)/${S}.,0.).b); gl_Position=uVP*vec4(P,1.); }`;
+const FS_MOBIL = UMUM + `
+in vec3 P,Nn,Lp; in vec2 T; in vec4 C; flat in vec3 M; in vec4 Q; in float Sh; out vec4 o;
+uniform sampler2D uK,uEnv,uTanah; uniform sampler2DShadow uS; uniform float uD; uniform vec4 uB[${NT * 3}];
+vec3 env(vec3 d,float l){ vec3 c=textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,acos(clamp(d.y,-1.,1.))*.3183099),l).rgb; return c*c*6.; }
+void main(){ vec3 V=normalize(uEye-P),n=normalize(Nn); if(dot(n,V)<0.) n=-n; float ro=C.a,me=M.x; vec3 al=C.rgb*C.rgb; bool body=M.z>.5&&M.z<1.5;
+ if(body){ vec3 t=texture(uK,T).rgb; al=pow(t,vec3(2.2)); }
+ vec3 up=vec3(uB[1].x,uB[4].x*0.+uB[1].y,uB[1].z); float hl=dot(P-vec3(uB[0].w,uB[1].w,uB[2].w),up);
+ float ao=body?mix(.55,1.,smoothstep(-.03,.03,hl)):mix(.4,1.,smoothstep(-.045,.035,hl+n.y*.03));
+ if(M.y>.5&&M.y<4.5) ao=.72+.28*n.y;
+ // debu menempel: lebih tebal di bawah dan pada ban
+ float dn=texture(uTanah,Lp.xz*3.1+Lp.y*2.3).g; float dk=clamp((dn*1.5+uD-1.05+smoothstep(.06,-.05,hl)*.45+(M.z>1.5?.22+uD*.3:0.)+max(0.,n.y)*.1*uD)*1.5,0.,.86)*(body?uD:min(1.,uD+.25));
+ vec3 db=vec3(.36,.235,.135)*(.7+.6*dn); al=mix(al,db,dk); ro=mix(ro,.95,dk); me*=1.-dk;
+ vec3 q=Q.xyz*.5+.5; float s=texture(uS,vec3(q.xy,q.z-.0009)); if(abs(Q.x)>1.||abs(Q.y)>1.) s=1.; s*=Sh;
+ float nl=max(dot(n,uSun),0.),nv=max(dot(n,V),.03); vec3 F0=mix(vec3(.045),al,me); al*=1.-me;
+ float a=ro*ro; vec3 h=normalize(V+uSun); float nh=max(dot(n,h),0.),vh=max(dot(V,h),0.),d=nh*nh*(a*a-1.)+1.; float D=a*a/(d*d+1e-6)*.25/mix(nl*nv+.02,1.,a)*.32; vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
+ vec3 r=reflect(-V,n); vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.); vec3 e=env(r,ro*6.5); e*=1.25*mix(.45,1.,ao)*mix(1.,.55,(1.-s)*step(r.y,0.));
+ vec3 c=al*(uSunE*nl*s+irr(n)*ao)+uSunE*nl*s*F*min(D,14.)+e*Fe*mix(1.,ao,.6);
+ o=vec4(TM(c),1.); }`;
+const VS_BENDA = UMUM + `
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT; layout(location=3) in vec4 aC; layout(location=4) in vec3 aM;
+uniform mat4 uVP,uSB; uniform float uW; out vec3 P,Nn; out vec2 T; out vec4 C; flat out vec3 M; out vec4 Q;
+void main(){ P=aP; if(aM.z>8.5){ float k=aT.x*aT.x; P.z+=sin(uW*5.+aP.x*3.+aT.x*5.+aT.y*2.)*.13*k; P.x-=.05*k*(1.+sin(uW*3.+aP.x)); } Nn=aN; T=aT; C=aC; M=vec3(aM.x/255.,aM.yz); Q=uSB*vec4(P+aN*.05,1.); gl_Position=uVP*vec4(P,1.); }`;
+const FS_BENDA = UMUM + `
+in vec3 P,Nn; in vec2 T; in vec4 C; flat in vec3 M; in vec4 Q; out vec4 o;
+uniform sampler2D uA,uEnv,uBatu,uTanah,uRumput; uniform sampler2DShadow uSS;
+void main(){ vec3 E=uEye-P; float jr=length(E); vec3 V=E/jr,n=normalize(Nn); if(dot(n,V)<0.) n=-n; vec3 al=C.rgb*C.rgb; float ro=C.a,me=M.x,ao=.7+.3*n.y,tr=0.; int k=int(M.z+.5);
+ if(k==3){ vec2 u=abs(Nn.y)>.7?P.xz*vec2(.35,5.):vec2(P.x+P.z,P.y)*(abs(Nn.y)<.3&&C.r>0.?vec2(.5,6.):vec2(1.)); vec3 t=texture(uTanah,u*.6).rgb; al*=.35+t.r*2.7; }
+ else if(k==4){ vec3 w=pow(abs(n),vec3(4.)); w/=w.x+w.y+w.z; al=(texture(uBatu,P.zy*.9).rgb*w.x+texture(uBatu,P.xz*.9).rgb*w.y+texture(uBatu,P.xy*.9).rgb*w.z)*C.rgb*1.5*vec3(.98,1.,1.04); float g=dot(al,vec3(.33)); al=mix(vec3(g),al,.62); }
+ else if(k==5){ float f=T.x*8./.021,wd=fwidth(f),r=mix(cos(f*6.2832),0.,clamp(wd*1.6-.3,0.,1.)); al*=.72+.36*r; n=normalize(n+vec3(0,1,0)*r*.12); ao*=.8+.2*r; vec3 t=texture(uTanah,P.xz*1.3).rgb; al=mix(al,t*.9,clamp(.75-n.y*.35+t.r*.8-.55,0.,.8)); }
+ else if(k==6){ vec3 t=texture(uA,T).rgb; al=pow(t,vec3(2.2))*.9; tr=.25; }
+ else if(k==7){ vec2 u=abs(Nn.y)>.6?P.xz:vec2(P.x+P.z,P.y); float a=texture(uRumput,u*1.35).g,b2=texture(uRumput,u.yx*vec2(2.6,2.1)+.37).g,f=a*.55+b2*.75; f=smoothstep(.05,.42,f); al*=mix(.22,1.35,f); ao*=.5+.5*f; n=normalize(n+vec3(a-b2,f-.5,b2-a)*1.1); }
+ else if(k==9) tr=.8;
+ vec3 q=Q.xyz*.5+.5; float s=texture(uSS,vec3(q.xy,q.z-.0006)); float nl=dot(n,uSun);
+ vec3 c=al*(uSunE*(max(nl,0.)+tr*max(-nl,0.)*.6)*s+irr(n)*ao); vec3 h=normalize(V+uSun); float a=ro*ro,nh=max(dot(n,h),0.),d=nh*nh*(a*a-1.)+1.; c+=uSunE*max(nl,0.)*s*mix(vec3(.04),al,me)*min(a*a/(d*d+1e-5)*.3,6.);
+ if(me>.1){ vec3 r=reflect(-V,n),e=textureLod(uEnv,vec2(atan(r.z,r.x)*.15915494+.5,acos(r.y)*.3183099),ro*6.).rgb; c+=e*e*6.*al*me; }
+ o=vec4(mix(TM(c),pano(-V),smoothstep(30.,150.,jr)*.5),1.); }`;
+const VS_TANAH = UMUM + `
+layout(location=0) in vec3 aG; uniform vec3 uC; uniform highp sampler2D uH; uniform mat4 uVP,uSM; out vec3 P; out vec4 Q;
+void main(){ vec2 g=uC.xy+aG.xy; ivec2 t=ivec2(clamp(g,0.,${N - 1}.)); P=vec3(g.x*${S / N}-${HALF}.,texelFetch(uH,t,0).r-aG.z*uC.z,g.y*${S / N}-${HALF}.); Q=uSM*vec4(P,1.); gl_Position=uVP*vec4(P,1.); }`;
+const FS_TANAH = UMUM + `
+in vec3 P; in vec4 Q; out vec4 o; uniform sampler2D uL,uM,uTanah,uTanahN,uRumput,uRumputN; uniform sampler2DShadow uS; uniform vec4 uMb[4]; uniform float uHalus,uZ;
+void main(){ vec3 E=uEye-P; float jr=length(E); vec3 V=E/jr; float kb=kabut(P); vec2 g=(P.xz+${HALF}.)/${S}.; vec4 L=texture(uL,g),m=texture(uM,g+.5/${N}.);
+ vec2 u=P.xz*.62; mat2 R=mat2(.8,.6,-.6,.8);
+ vec3 t1=texture(uTanah,u).rgb,t2=texture(uTanah,R*P.xz*.17).rgb,tn=texture(uTanahN,u).rgb,r1=texture(uRumput,R*P.xz*.45).rgb;
+#ifdef RINGAN
+ vec3 r2=r1,rn=vec3(.5,.5,r1.g*1.1);
+#else
+ vec3 r2=texture(uRumput,P.xz*.093).rgb,rn=texture(uRumputN,R*P.xz*.45).rgb;
+#endif
+ float far=smoothstep(3.,16.,jr*uZ);
+ vec3 tc=mix(t1,t1*.35+t2*.65,.35+.35*far)*vec3(1.02,.95,.88); tc*=mix(.8,1.18,m.a);
+ vec3 rc=(r1*.5+r2*.5); float lum=dot(rc,vec3(.3,.6,.1)); rc=mix(vec3(lum),rc,.72)*vec3(.70,.90,.42)*mix(vec3(1.),vec3(1.22,1.02,.95),smoothstep(.35,.8,m.a))*1.02;
+ float hb=m.r+(tn.b-rn.b)*.55*(1.-abs(m.r*2.-1.)); float w=smoothstep(.4,.6,hb);
+ // jalur padat yang licin oleh ban
+ float gr=m.g*(.75+.5*t2.r); tc=mix(tc,tc*vec3(.6,.57,.55),gr*.8); tc=mix(tc,tc*1.16,m.b*.8);
+ vec3 c=mix(rc,tc,w); vec2 d=mix(rn.xy*2.-1.,(tn.xy*2.-1.)*mix(1.25,.45,m.g),w)*(1.-.75*far); vec3 mn=vec3(L.r*2.-1.,0,L.g*2.-1.); mn.y=sqrt(max(.05,1.-dot(mn,mn)));
+ vec3 n=normalize(mn+vec3(d.x,0,-d.y)*uHalus); float ao=L.a*(.72+.28*mix(rn.b,tn.b,w));
+ vec3 q=Q.xyz*.5+.5; float s=1.; if(abs(Q.x)<1.&&abs(Q.y)<1.){ float e=.0011; q.z-=.0007; 
+#ifdef RINGAN
+ s=(texture(uS,q+vec3(-e,-e*.4,0))+texture(uS,q+vec3(e*.7,e*.5,0)))*.5;
+#else
+ s=(texture(uS,q+vec3(-e,-e*.4,0))+texture(uS,q+vec3(e*.4,-e,0))+texture(uS,q+vec3(e,e*.4,0))+texture(uS,q+vec3(-e*.4,e,0)))*.25;
+#endif
+ s=mix(s,1.,smoothstep(.82,1.,max(abs(Q.x),abs(Q.y)))); }
+ for(int i=0;i<4;i++){ vec2 v=P.xz-uMb[i].xy; float f=dot(v,uMb[i].zw),l=dot(v,vec2(uMb[i].w,-uMb[i].z)); float k=exp(-pow(f/.25,2.)*pow(f/.25,2.)-pow(l/.18,2.)*pow(l/.18,2.)); ao*=1.-.72*k*step(.1,abs(uMb[i].z)+abs(uMb[i].w)); }
+ float sh=L.b*s,nl=max(dot(n,uSun),0.); vec3 c2=c*(uSunE*nl*sh+irr(mn)*ao);
+ vec3 h=normalize(V+uSun); float nh=max(dot(n,h),0.); c2+=uSunE*sh*nl*(.018+.10*pow(1.-max(dot(V,h),0.),4.))*pow(nh,mix(10.,34.,gr*w))*mix(.5,2.2,gr*w);
+ vec3 dsp=TM(c2); vec3 pn=pano(-V); dsp=mix(dsp,pn,max(kb,smoothstep(20.,150.,jr)*.45)); o=vec4(dsp,1.); }`;
+const VS_RUMPUT = UMUM + `
+layout(location=0) in vec4 aB; layout(location=1) in vec4 aI; layout(location=2) in vec4 aJ; uniform mat4 uVP,uSM; uniform float uW,uR; uniform vec4 uMb[4]; uniform sampler2D uL; out vec3 K,K0,Q; out float F;
+void main(){ float a=aJ.x*6.2832,c=cos(a),s=sin(a); vec3 b=aI.xyz; float jr=distance(b,uEye),sk=aI.w*smoothstep(uR,uR*.62,jr); vec3 p=vec3(aB.x*c+aB.z*s,aB.y,aB.z*c-aB.x*s); float t=aB.y; float tbl=1.+jr*.07;
+ vec3 q=p*sk; float an=sin(uW*2.1+b.x*.9+b.z*.6)*.5+sin(uW*4.7+b.x*3.1+aB.w*6.)*.22; q.xz+=vec2(.8,.5)*(an*.16+.07)*t*t*sk; q.xz+=(p.xz-p.xz*0.)*0.;
+ for(int i=0;i<4;i++){ vec2 v=b.xz+q.xz-uMb[i].xy; float l=length(v),k=smoothstep(.36,.08,l)*step(.1,abs(uMb[i].z)+abs(uMb[i].w)); q.xz+=v/(l+.01)*k*.16*t; q.y*=1.-.8*k; }
+ vec3 P=b+q; vec2 g=(b.xz+${HALF}.)/${S}.; vec4 L=textureLod(uL,g,0.); Q=(uSM*vec4(P,1.)).xyz*.5+.5; float sh=L.b;
+ vec3 V=normalize(uEye-P); vec3 hj=mix(vec3(.095,.17,.022),vec3(.17,.235,.035),aJ.y),kr=vec3(.40,.315,.13); vec3 al=mix(hj,kr,aJ.z*.8)*mix(.75,1.2,fract(aB.w*7.3));
+ vec3 n=normalize(vec3(p.x*.9,.55+t*.4,p.z*.9)); float nl=max(dot(n,uSun),0.)*.62+.16; float tl=pow(max(dot(-V,uSun),0.),3.)*1.1*t; vec3 w0=al*irr(vec3(0,1,0))*mix(.32,1.1,t)*L.a,wr=w0+al*uSunE*(nl+tl)*sh*mix(.42,1.12,t);
+ K=TM(wr); K0=TM(w0); F=max(kabut(P),smoothstep(20.,150.,jr)*.45); gl_Position=uVP*vec4(P,1.); }`;
+const FS_RUMPUT = UMUM + `in vec3 K,K0,Q; in float F; out vec4 o; uniform sampler2DShadow uS; void main(){ vec2 e=abs(Q.xy-.5); float s=max(e.x,e.y)<.5?texture(uS,vec3(Q.xy,Q.z-.001)):1.; o=vec4(mix(K0,K,s),1.); }`;
+const VS_PENUH = `#version 300 es
+out vec2 U; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); U=p; gl_Position=vec4(p*2.-1.,1.,1.); }`;
+const FS_LANGIT = UMUM + `in vec2 U; uniform mat4 uIV; out vec4 o; void main(){ vec4 a=uIV*vec4(U*2.-1.,1.,1.); vec3 d=normalize(a.xyz/a.w-uEye); vec3 c=pano(d); float s=max(dot(d,uSun),0.); c+=vec3(1.,.93,.8)*(pow(s,900.)*.7+pow(s,40.)*.10); o=vec4(c,1.); }`;
+const FS_PANGGANG = `#version 300 es
+precision highp float; precision highp sampler2DShadow; in vec2 U; out vec4 o; uniform highp sampler2D uH; uniform sampler2DShadow uSS; uniform mat4 uSB;
+float h(vec2 g){ g=clamp(g*${N}.,vec2(0.),vec2(${N - 2}.)); ivec2 i=ivec2(g); vec2 f=g-vec2(i); return mix(mix(texelFetch(uH,i,0).r,texelFetch(uH,i+ivec2(1,0),0).r,f.x),mix(texelFetch(uH,i+ivec2(0,1),0).r,texelFetch(uH,i+ivec2(1,1),0).r,f.x),f.y); }
+void main(){ float e=1./${N}.; float y=h(U); vec3 n=normalize(vec3(h(U-vec2(e,0))-h(U+vec2(e,0)),2.*${S / N},h(U-vec2(0,e))-h(U+vec2(0,e))));
+ vec3 P=vec3(U.x*${S}.-${HALF}.,y,U.y*${S}.-${HALF}.); vec4 q=uSB*vec4(P+n*.05,1.); vec3 s=q.xyz*.5+.5; float a=0.; for(int i=0;i<16;i++){ float r=sqrt((float(i)+.5)/16.)*.0011,t=float(i)*2.39996; a+=texture(uSS,vec3(s.xy+r*vec2(cos(t),sin(t)),s.z-.0008)); } a/=16.;
+ float occ=0.; for(int i=0;i<12;i++){ float t=float(i)*.5236; vec2 d=vec2(cos(t),sin(t)); float mx=0.; for(int j=1;j<=4;j++){ float r=.14*pow(2.,float(j)); mx=max(mx,(h(U+d*r/${S}.)-y)/r); } occ+=mx/sqrt(1.+mx*mx); } o=vec4(n.x*.5+.5,n.z*.5+.5,a,clamp(1.-occ/12.*1.3,0.,1.)); }`;
+const VS_BAYANG = (mobil) => `#version 300 es
+precision highp float; layout(location=0) in vec3 aP; ${mobil ? `layout(location=4) in vec3 aM; uniform vec4 uB[${NT * 3}];` : ''} uniform mat4 uVP; void main(){ ${mobil ? 'int b=int(aM.y+.5)*3; vec4 q=vec4(aP,1.); vec3 p=vec3(dot(uB[b],q),dot(uB[b+1],q),dot(uB[b+2],q));' : 'vec3 p=aP;'} gl_Position=uVP*vec4(p,1.); }`;
+const FS_KOSONG = `#version 300 es
+precision mediump float; out vec4 o; void main(){ o=vec4(1.); }`;
+const VS_JEJAK = UMUM + `layout(location=0) in vec3 aP; layout(location=1) in vec3 aU; uniform mat4 uVP; uniform sampler2D uL; out vec3 T; out float Sh; void main(){ T=aU; Sh=textureLod(uL,(aP.xz+${HALF}.)/${S}.,0.).b; vec4 p=uVP*vec4(aP,1.); p.z-=.00012*p.w; gl_Position=p; }`;
+const FS_JEJAK = UMUM + `in vec3 T; in float Sh; out vec4 o; void main(){ float v=T.y/.024,w=fwidth(v),x=abs(T.x); float b=smoothstep(.2,.45,abs(fract(v+x*.9)-.5)); b=mix(b,.55,clamp(w*1.5-.2,0.,1.)); float a=T.z*smoothstep(1.,.8,x)*(.35+.65*b); vec3 c=TM(vec3(.105,.066,.04)*(uSunE*.45*Sh+.35)); o=vec4(c,a); }`;
+const VS_DEBU = UMUM + `layout(location=0) in vec4 aI; layout(location=1) in vec4 aJ; uniform mat4 uVP; uniform vec3 uRt,uUp; uniform sampler2D uL; out vec2 T; out vec4 K;
+void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; float a=aJ.x,s=sin(a),k=cos(a); vec2 r=vec2(c.x*k-c.y*s,c.x*s+c.y*k); vec3 P=aI.xyz+(uRt*r.x+uUp*r.y)*aI.w; T=vec2((c.x*.5+.5+aJ.z)/4.,c.y*.5+.5); float sh=textureLod(uL,(aI.xz+${HALF}.)/${S}.,0.).b; vec3 V=normalize(uEye-P); float tl=pow(max(dot(-V,uSun),0.),4.); vec3 al=mix(vec3(.50,.36,.24),vec3(.2,.125,.07),step(2.5,aJ.z))*aJ.w; K=vec4(TM(al*(uSunE*(.42+tl*.9)*mix(.3,1.,sh)+irr(vec3(0,1,0)))),aJ.y); gl_Position=uVP*vec4(P,1.); }`;
+const FS_DEBU = `#version 300 es
+precision mediump float; in vec2 T; in vec4 K; uniform sampler2D uP; out vec4 o; void main(){ float a=texture(uP,T).r*K.a; o=vec4(K.rgb,a); }`;
+
+export async function buatPerender(canvas, muat, tahap = () => { }) {
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('WebGL2 tidak tersedia');
+  const aniso = gl.getExtension('EXT_texture_filter_anisotropic'); const [img, cahaya] = muat; const jeda = () => new Promise(r => setTimeout(r, 0));
+  // --- program
+  const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); p[t] = h; } gl.linkProgram(p); return p; };
+  const daftar = { mobil: [VS_MOBIL, FS_MOBIL], benda: [VS_BENDA, FS_BENDA], tanah: [VS_TANAH, FS_TANAH], tanahR: [VS_TANAH, FS_TANAH.replace('precision highp float;', '#define RINGAN\nprecision highp float;')], rumput: [VS_RUMPUT, FS_RUMPUT], langit: [VS_PENUH, FS_LANGIT], panggang: [VS_PENUH, FS_PANGGANG], bMobil: [VS_BAYANG(1), FS_KOSONG], bBenda: [VS_BAYANG(0), FS_KOSONG], bTanah: [VS_TANAH, FS_KOSONG], jejak: [VS_JEJAK, FS_JEJAK], debu: [VS_DEBU, FS_DEBU] }, PR = {};
+  for (const k in daftar) PR[k] = prog(...daftar[k]); await jeda();
+  const UNIT = { uSky: 0, uEnv: 1, uTanah: 2, uTanahN: 3, uRumput: 4, uRumputN: 5, uBatu: 6, uL: 7, uM: 8, uS: 9, uSS: 10, uK: 11, uH: 12, uA: 13, uP: 14 };
+  for (const k in PR) { const p = PR[k]; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(k + ': ' + (gl.getShaderInfoLog(p[gl.VERTEX_SHADER]) || '') + (gl.getShaderInfoLog(p[gl.FRAGMENT_SHADER]) || '') + gl.getProgramInfoLog(p)); const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } p.u = u; gl.useProgram(p); for (const n in UNIT) if (u[n]) gl.uniform1i(u[n], UNIT[n]); if (u.uSun) gl.uniform3fv(u.uSun, cahaya.sun); if (u.uSunE) gl.uniform3fv(u.uSunE, cahaya.sunE); if (u.uSH) gl.uniform3fv(u.uSH, cahaya.sh.flat()); }
+  tahap(.55); await jeda();
+  // --- tekstur
+  const pasang = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
+  const tex = (unit, src, { srgb = 0, mip = 1, clampT = 0, clampS = 0 } = {}) => { const t = gl.createTexture(); pasang(unit, t); gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src); const P = (a, b) => gl.texParameteri(gl.TEXTURE_2D, a, b); P(gl.TEXTURE_WRAP_S, clampS ? gl.CLAMP_TO_EDGE : gl.REPEAT); P(gl.TEXTURE_WRAP_T, clampT ? gl.CLAMP_TO_EDGE : gl.REPEAT); P(gl.TEXTURE_MAG_FILTER, gl.LINEAR); P(gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (mip) { gl.generateMipmap(gl.TEXTURE_2D); if (aniso && mip > 1) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, mip); } return t; };
+  const maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE); let sk = img.langit; if (maxT < 4096) { const c = document.createElement('canvas'); c.width = 2048; c.height = 576; c.getContext('2d').drawImage(sk, 0, 0, 2048, 576); sk = c; }
+  tex(UNIT.uSky, sk, { mip: 0, clampT: 1 }); tex(UNIT.uEnv, img.env, { clampT: 1 }); tex(UNIT.uTanah, img.tanah, { srgb: 1, mip: 4 }); tex(UNIT.uTanahN, img.tanah_n, { mip: 2 }); await jeda(); tex(UNIT.uRumput, img.rumput, { srgb: 1, mip: 4 }); tex(UNIT.uRumputN, img.rumput_n, { mip: 2 }); tex(UNIT.uBatu, img.batu, { srgb: 1, mip: 2 }); tex(UNIT.uA, atlasSpanduk(), { mip: 4 });
+  for (const k in img) img[k] = null; tahap(.65); await jeda();
+  { const t = gl.createTexture(); pasang(UNIT.uH, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, N, N, 0, gl.RED, gl.FLOAT, D.tinggi); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); }
+  { // peta bahan: r tanah/rumput, g jalur licin, b tanah gembur, a variasi
+    const d = new Uint8Array(N * N * 4), G = D.garis, gd = new Float32Array(N * N).fill(9); for (let i = 0; i < G.n; i++) for (let q = 0; q < 8; q++) { const j = (i + 1) % G.n, t = q / 8, x = G.x[i] + (G.x[j] - G.x[i]) * t, z = G.z[i] + (G.z[j] - G.z[i]) * t, ci = Math.round((x + HALF) * N / S), cj = Math.round((z + HALF) * N / S); for (let b = -9; b <= 9; b++) for (let a = -9; a <= 9; a++) { const o = (cj + b) * N + ci + a, e = Math.hypot((ci + a) * S / N - HALF - x, (cj + b) * S / N - HALF - z); if (e < gd[o]) gd[o] = e; } }
+    const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i, x = i * S / N - HALF, z = j * S / N - HALF, l = Math.abs(D.lat[o]), n1 = D.noise(x * .35 + 40, z * .35), n2 = D.noise(x * 1.7, z * 1.7 + 9), e = l + (n1 - .5) * 1.5 + (n2 - .5) * .8; const pit = ss(5.5, 3.5, Math.hypot(x * .8, z - 31) + (n2 - .5) * 2); d[o * 4] = 255 * Math.max(ss(D.HW + 1.35, D.HW + .35, e), ss(.74, .84, n1) * .62, pit * .9); d[o * 4 + 1] = 255 * ss(.85, .15, gd[o] + (n2 - .5) * .3) * ss(D.HW + .1, D.HW - .4, l); d[o * 4 + 2] = 255 * ss(1.2, 2, l + (n2 - .5) * .6) * ss(3.2, 2.2, l); d[o * 4 + 3] = 255 * (D.noise(x * .12 + 5, z * .12) * .6 + n1 * .4); }
+    const t = gl.createTexture(); pasang(UNIT.uM, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+  tahap(.75); await jeda();
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'), im = g.createImageData(512, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 512; x++) { const t = x >> 7, u = (x % 128) / 64 - 1, v = y / 64 - 1, r = Math.hypot(u, v); let n = 0, a = .5; for (let o = 0; o < 4; o++) { const f = 3 * 2 ** o; n += D.noise(u * f + t * 31 + 50, v * f + 50) * a; a *= .5; } const k = t === 3 ? (Math.max(Math.abs(u) + Math.abs(v) * .4, Math.abs(v) + Math.abs(u) * .3) < .7 ? 1 : 0) : Math.max(0, 1 - r) ** .8 * Math.max(0, Math.min(1, n * 2.6 - .55 - r * .4)); im.data[(y * 512 + x) * 4] = k * 255; im.data[(y * 512 + x) * 4 + 3] = 255; } g.putImageData(im, 0, 0); tex(UNIT.uP, c, { clampS: 1, clampT: 1 }); }
+  // --- geometri
+  const kirim = m => { const a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); const A = (l, n, t, z, o) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, z, VSIZE, o); }; A(0, 3, gl.FLOAT, false, 0); A(1, 3, gl.BYTE, true, 12); A(2, 2, gl.UNSIGNED_SHORT, true, 16); A(3, 4, gl.UNSIGNED_BYTE, true, 20); A(4, 3, gl.UNSIGNED_BYTE, false, 24); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW); return { a, n: m.n, t: m.i.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, b: m.i.BYTES_PER_ELEMENT, grup: m.grup }; };
+  const mesh = CORAK.map(k => [kirim(modelMobil(k.ak, 0, k.a)), kirim(modelMobil(k.ak, 1, k.a))]), corak = CORAK.map(k => tex(UNIT.uK, corakBodi(k, 1024), { mip: 4, clampS: 1, clampT: 1 })); tahap(.85); await jeda();
+  const sirkuit = kirim(bangunSirkuit());
+  // petak tanah 8 m: kisi 65x65 + rok penutup celah, 4 tingkat rincian
+  const CH = 64, nCh = N / CH, tan = (() => { const v = []; for (let j = 0; j <= CH; j++) for (let i = 0; i <= CH; i++) v.push(i, j, 0); const rok = {}, tepi = (i, j) => { const k = i + ',' + j; if (!(k in rok)) { rok[k] = v.length / 3; v.push(i, j, 1); } return rok[k]; }; const lod = [1, 2, 4, 8].map(s => { const x = [], id = (i, j) => j * (CH + 1) + i; for (let j = 0; j < CH; j += s) for (let i = 0; i < CH; i += s) x.push(id(i, j), id(i, j + s), id(i + s, j + s), id(i, j), id(i + s, j + s), id(i + s, j)); for (let q = 0; q < CH; q += s) for (const [a, b] of [[[q, 0], [q + s, 0]], [[q + s, CH], [q, CH]], [[0, q + s], [0, q]], [[CH, q], [CH, q + s]]]) x.push(id(...a), id(...b), tepi(...b), id(...a), tepi(...b), tepi(...a)); return x; });
+    const a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(v.flatMap((q, i) => i % 3 === 2 ? [q, 0] : [q])), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.UNSIGNED_BYTE, false, 4, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); const all = lod.flat(); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(all), gl.STATIC_DRAW); let o = 0; const L = lod.map(l => { const r = [o * 2, l.length]; o += l.length; return r; });
+    const c = []; for (let j = 0; j < nCh; j++) for (let i = 0; i < nCh; i++) { let lo = 1e9, hi = -1e9; for (let b = 0; b <= CH; b += 2) for (let q = 0; q <= CH; q += 2) { const h = D.tinggi[Math.min(N - 1, j * CH + b) * N + Math.min(N - 1, i * CH + q)]; lo = Math.min(lo, h); hi = Math.max(hi, h); } const w = CH * S / N, cx = (i + .5) * w - HALF, cz = (j + .5) * w - HALF; if (Math.hypot(cx, cz) > 74) continue; c.push({ i: i * CH, j: j * CH, c: [cx, (lo + hi) / 2, cz], r: Math.hypot(w / 2, w / 2, (hi - lo) / 2) + .1 }); } return { a, L, c }; })();
+  tahap(.92); await jeda();
+  // rumput: rumpun helai 3D per petak 4 m; urutan acak => bisa digambar sebagian sesuai jarak
+  const rmp = (() => { const rnd = D.acak(11), bl = [], ix = []; for (let b = 0; b < 8; b++) { const a = b * 2.4 + rnd(), r = .12 + rnd() * .55, x = Math.cos(a) * r, z = Math.sin(a) * r, h = .55 + rnd() * .45, wd = .045 + rnd() * .03, la = rnd() * 6.28, lx = Math.cos(la) * (.18 + rnd() * .5), lz = Math.sin(la) * (.18 + rnd() * .5), px = -Math.sin(la) * wd, pz = Math.cos(la) * wd, o = bl.length / 4, id = rnd(); for (const [t, w] of [[0, 1], [.5, .8]]) for (const s of [-1, 1]) bl.push(x + lx * t * t * .9 + px * w * s, t * h, z + lz * t * t * .9 + pz * w * s, id); bl.push(x + lx, h * .95, z + lz, id); ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4); }
+    const sel = [], data = []; let tot = 0; for (let cz = -44; cz < 40; cz += 4) for (let cx = -56; cx < 52; cx += 4) { const l = []; for (let q = 0; q < 1100; q++) { const x = cx + rnd() * 4, z = cz + rnd() * 4, a = Math.abs(D.latDi(x, z)), nn = D.noise(x * .5 + 7, z * .5), n2 = D.noise(x * .18 + 90, z * .18); if (Math.hypot(x * .8, z - 31) < 4.6) continue; const tp = a > 90 ? 1 : Math.max(0, Math.min(1, (a - D.HW - .55) / 1.7)); const pd = a > 90 ? (q < 300 ? 1 : 0) : tp * tp * (.35 + nn); if (rnd() > pd || D.noise(x * .35 + 40, z * .35) > .76) continue; const y = D.tinggiDi(x, z), tg = (a > 90 ? 1.35 : .5 + .7 * tp) * (.55 + nn * .75) * (.75 + rnd() * .5); l.push([x, y - .006, z, .125 * tg, rnd() * 255, rnd() * 255, Math.min(1, Math.max(0, n2 * 1.9 - .75 + rnd() * .45)) * 255, 0]); } if (l.length < 4) continue; sel.push({ o: tot, n: l.length, c: [cx + 2, D.tinggiDi(cx + 2, cz + 2), cz + 2], r: 3.1 }); tot += l.length; data.push(l); }
+    const buf = new ArrayBuffer(tot * 20), f = new Float32Array(buf), u = new Uint8Array(buf); let o = 0; for (const l of data) for (const q of l) { f.set(q.slice(0, 4), o * 5); u.set(q.slice(4), o * 20 + 16); o++; }
+    // satu VAO + buffer per petak: tidak perlu mengarahkan ulang atribut tiap gambar (mahal di sebagian driver)
+    const vb = gl.createBuffer(), eb = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(bl), gl.STATIC_DRAW);
+    sel.forEach((s, i) => { s.a = gl.createVertexArray(); gl.bindVertexArray(s.a); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb); if (!i) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(buf, s.o * 20, s.n * 20), gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 20, 16); gl.vertexAttribDivisor(1, 1); gl.vertexAttribDivisor(2, 1); });
+    return { sel, n: ix.length, tot }; })();
+  // --- FBO bayangan
+  const petaBayang = (unit, s) => { const t = gl.createTexture(); pasang(unit, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, s, s); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, a, b); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); return { f, s, t }; };
+  const sun = cahaya.sun, bDiam = petaBayang(UNIT.uSS, 2048), bMob = petaBayang(UNIT.uS, 1024);
+  const vS = lihat([sun[0] * 80, sun[1] * 80, sun[2] * 80], [-2, 0, -2]), SB = mul(orto(66, 42, 1, 160), vS); let SM = new Float32Array(16);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  const pakai = k => { gl.useProgram(PR[k]); return PR[k].u; };
+  const gTanah = (u, lod, saring) => { gl.bindVertexArray(tan.a); for (const c of tan.c) { const l = lod(c); if (l < 0) continue; gl.uniform3f(u.uC, c.i, c.j, .04 + l * .1); gl.drawElements(gl.TRIANGLES, tan.L[l][1], gl.UNSIGNED_SHORT, tan.L[l][0]); } };
+  { gl.bindFramebuffer(gl.FRAMEBUFFER, bDiam.f); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); let u = pakai('bBenda'); gl.uniformMatrix4fv(u.uVP, false, SB); gl.bindVertexArray(sirkuit.a); gl.drawElements(gl.TRIANGLES, sirkuit.n, sirkuit.t, 0); u = pakai('bTanah'); gl.uniformMatrix4fv(u.uVP, false, SB); gTanah(u, () => 1); gl.disable(gl.POLYGON_OFFSET_FILL);
+    const W = 2048, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + UNIT.uL); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, W); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.viewport(0, 0, W, W); u = pakai('panggang'); gl.uniformMatrix4fv(u.uSB, false, SB); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(null); const kv = gl.createVertexArray(); gl.bindVertexArray(kv); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); PR.kv = kv; }
+  // --- jejak ban (cincin) & debu
+  const NJ = 4000, jb = new Float32Array(NJ * 4 * 6), jej = (() => { const a = gl.createVertexArray(); gl.bindVertexArray(a); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, jb.byteLength, gl.DYNAMIC_DRAW); for (const l of [0, 1]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 24, l * 12); } const ix = new Uint16Array(NJ * 6); for (let i = 0; i < NJ; i++) ix.set([0, 1, 2, 2, 1, 3].map(q => q + i * 4), i * 6); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); return { a, b, i: 0, n: 0, kotor: [] }; })();
+  const ND = 420, db = new Float32Array(ND * 8), deb = (() => { const a = gl.createVertexArray(); gl.bindVertexArray(a); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, db.byteLength, gl.DYNAMIC_DRAW); for (const l of [0, 1]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, l * 16); gl.vertexAttribDivisor(l, 1); } return { a, b }; })();
+  gl.bindVertexArray(null); tahap(1);
+
+  const bersama = {}, frus = []; const R = {
+    gl, kualitas: { rumput: 1, jarak: 15, halus: .95 }, skala: 1, stat: {},
+    ukuran(w, h) { if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } },
+    // tambah segmen jejak: titik kiri/kanan lama & baru
+    jejak(a, b, c, d, v0, v1, al) { const o = jej.i * 24; const P = (k, p, x, v) => { jb[o + k] = p[0]; jb[o + k + 1] = p[1]; jb[o + k + 2] = p[2]; jb[o + k + 3] = x; jb[o + k + 4] = v; jb[o + k + 5] = al; }; P(0, a, -1, v0); P(6, b, 1, v0); P(12, c, -1, v1); P(18, d, 1, v1); jej.kotor.push(jej.i); jej.i = (jej.i + 1) % NJ; jej.n = Math.min(NJ, jej.n + 1); },
+    debu: db, gambar(kam, mobil, nDebu, waktu) {
+      const w = canvas.width, h = canvas.height, VP = mul(persp(kam.fov, w / h, kam.dekat || .04, 260), lihat(kam.e, kam.t, kam.u)); R.VP = VP; const fr = frus; for (let i = 0; i < 6; i++) { const s = i & 1 ? -1 : 1, k = i >> 1, p = [VP[3] + s * VP[k], VP[7] + s * VP[4 + k], VP[11] + s * VP[8 + k], VP[15] + s * VP[12 + k]], l = Math.hypot(p[0], p[1], p[2]); fr[i] = p.map(q => q / l); } const tampak = (c, r) => { for (let i = 0; i < 5; i++) { const p = fr[i]; if (p[0] * c[0] + p[1] * c[1] + p[2] * c[2] + p[3] < -r) return false; } return true; }, jrk = c => Math.hypot(c[0] - kam.e[0], c[1] - kam.e[1], c[2] - kam.e[2]);
+      const kz = Math.tan(kam.fov / 2) / .6; let dc = 0, tri = 0; const fok = mobil[0].p; for (const m of mobil) { m.jr = jrk(m.p); m.tampak = tampak(m.p, .4); m.lod = m.jr * Math.tan(kam.fov / 2) > (R.kualitas.ringan ? 1.5 : 2.4) ? 1 : 0; }
+      // bayangan mobil
+      const rs = kam.bayang || 6; SM = mul(orto(rs, rs, 1, 40), lihat([fok[0] + sun[0] * 20, fok[1] + sun[1] * 20, fok[2] + sun[2] * 20], fok)); gl.bindFramebuffer(gl.FRAMEBUFFER, bMob.f); gl.viewport(0, 0, 1024, 1024); gl.clear(gl.DEPTH_BUFFER_BIT); let u = pakai('bMobil'); gl.uniformMatrix4fv(u.uVP, false, SM); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.2, 2);
+      for (const m of mobil) { if (Math.hypot(m.p[0] - fok[0], m.p[2] - fok[2]) > rs) continue; const g = mesh[m.corak][m === mobil[0] && kam.dekatBayang ? 0 : 1]; gl.uniform4fv(u.uB, m.T); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, g.t, 0); dc++; tri += g.n / 3; }
+      gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
+      const mb = new Float32Array(16); mobil.slice(0, 4).forEach((m, i) => { const l = Math.hypot(m.R[2], m.R[8]) || 1, hh = Math.max(0, 1 - Math.max(0, m.p[1] - D.tinggiDi(m.p[0], m.p[2]) - .09) * 4); if (hh > .3) mb.set([m.p[0], m.p[2], m.R[2] / l, m.R[8] / l], i * 4); });
+      const siap = k => { const u = pakai(k); gl.uniformMatrix4fv(u.uVP, false, VP); if (u.uEye) gl.uniform3fv(u.uEye, kam.e); if (u.uSM) gl.uniformMatrix4fv(u.uSM, false, SM); if (u.uSB) gl.uniformMatrix4fv(u.uSB, false, SB); if (u.uMb) gl.uniform4fv(u.uMb, mb); if (u.uW) gl.uniform1f(u.uW, waktu); return u; };
+      u = siap('mobil'); for (const m of mobil) { if (!m.tampak || m.sembunyi) continue; pasang(UNIT.uK, corak[m.corak]); gl.uniform4fv(u.uB, m.T); gl.uniform1fv(u.uMekar, m.mekar); gl.uniform1f(u.uD, m.debu); const g = mesh[m.corak][m.lod]; gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, g.t, 0); dc++; tri += g.n / 3; }
+      u = siap('benda'); gl.bindVertexArray(sirkuit.a); for (const g of sirkuit.grup) if (tampak(g.c, g.r)) { gl.drawElements(gl.TRIANGLES, g.n, sirkuit.t, g.a * sirkuit.b); dc++; tri += g.n / 3; }
+            u = siap(R.kualitas.ringan ? 'tanahR' : 'tanah'); gl.uniform1f(u.uHalus, R.kualitas.halus); gl.uniform1f(u.uZ, kz); gl.enable(gl.CULL_FACE); gl.frontFace(gl.CCW); gTanah(u, c => { if (!tampak(c.c, c.r)) return -1; const d = (jrk(c.c) - c.r) * kz, l = d < 2.5 ? 0 : d < 15 ? 1 : d < 38 ? 2 : 3; dc++; tri += tan.L[l][1] / 3; return l; }); gl.disable(gl.CULL_FACE);
+      if (jej.n) { gl.bindBuffer(gl.ARRAY_BUFFER, jej.b); if (jej.kotor.length > 200) gl.bufferSubData(gl.ARRAY_BUFFER, 0, jb); else for (const i of jej.kotor) gl.bufferSubData(gl.ARRAY_BUFFER, i * 96, jb, i * 24, 24); jej.kotor.length = 0; siap('jejak'); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(jej.a); gl.drawElements(gl.TRIANGLES, jej.n * 6, gl.UNSIGNED_SHORT, 0); gl.depthMask(true); gl.disable(gl.BLEND); dc++; }
+      if (R.kualitas.rumput > 0) { const RJ = R.kualitas.jarak / Math.max(.18, kz); u = siap('rumput'); gl.uniform1f(u.uR, RJ); const pk = []; let jm = 0; for (const s of rmp.sel) { const d = Math.max(0, jrk(s.c) - s.r); if (d > RJ || !tampak(s.c, s.r)) continue; const n = s.n * R.kualitas.rumput * (1 - .8 * Math.sqrt(d / RJ)); jm += n; pk.push([s, n]); }
+        const kr = Math.min(1, (6800 * R.kualitas.rumput + 700) * (kz < .5 ? .75 : 1) / (jm + 1)); for (const [s, n0] of pk) { const n = Math.ceil(n0 * kr); gl.bindVertexArray(s.a); gl.drawElementsInstanced(gl.TRIANGLES, rmp.n, gl.UNSIGNED_SHORT, 0, n); dc++; tri += n * rmp.n / 3; } }
+      u = siap('langit'); gl.uniformMatrix4fv(u.uIV, false, balik(VP)); gl.bindVertexArray(PR.kv); gl.drawArrays(gl.TRIANGLES, 0, 3); dc++;
+      if (nDebu) { gl.bindBuffer(gl.ARRAY_BUFFER, deb.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, db, 0, nDebu * 8); u = siap('debu'); const z = nrm([kam.e[0] - kam.t[0], kam.e[1] - kam.t[1], kam.e[2] - kam.t[2]]), x = nrm(crs([0, 1, 0], z)); gl.uniform3fv(u.uRt, x); gl.uniform3fv(u.uUp, crs(z, x)); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(deb.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nDebu); gl.depthMask(true); gl.disable(gl.BLEND); dc++; }
+      gl.bindVertexArray(null); R.stat = { dc, tri: Math.round(tri), rumpun: rmp.tot };
+    }
+  }; return R;
+}
+export function balik(m) { const o = new Float32Array(16), [a, b, c, d, e, f, g, h, i, j, k, l, n, p, q, r] = m, A = a * f - b * e, B = a * g - c * e, C = a * h - d * e, E = b * g - c * f, F = b * h - d * f, G = c * h - d * g, H = i * p - j * n, I = i * q - k * n, J = i * r - l * n, K = j * q - k * p, L = j * r - l * p, M = k * r - l * q, t = 1 / (A * M - B * L + C * K + E * J - F * I + G * H); return o.set([(f * M - g * L + h * K) * t, (c * L - b * M - d * K) * t, (p * G - q * F + r * E) * t, (k * F - j * G - l * E) * t, (g * J - e * M - h * I) * t, (a * M - c * J + d * I) * t, (q * C - n * G - r * B) * t, (i * G - k * C + l * B) * t, (e * L - f * J + h * H) * t, (b * J - a * L - d * H) * t, (n * F - p * C + r * A) * t, (j * C - i * F - l * A) * t, (f * I - e * K - g * H) * t, (a * K - b * I + c * H) * t, (p * B - n * E - q * A) * t, (i * E - j * B + k * A) * t]), o; }
+// susun 21 tulang mobil dari keadaan fisika -> larik vec4 (baris 3x4)
+import { SPEK as SP } from './fisika.js';
+export function tulang(m, T) {
+  const R = m.R, p = m.p, set = (b, X, Y, Z, O) => { for (let k = 0; k < 3; k++) { const o = b * 12 + k * 4; T[o] = X[k]; T[o + 1] = Y[k]; T[o + 2] = Z[k]; T[o + 3] = O[k]; } };
+  const l = [R[0], R[3], R[6]], u = [R[1], R[4], R[7]], f = [R[2], R[5], R[8]], W = (x, y, z) => [p[0] + l[0] * x + u[0] * y + f[0] * z, p[1] + l[1] * x + u[1] * y + f[1] * z, p[2] + l[2] * x + u[2] * y + f[2] * z], ad = (a, b, s, t) => [a[0] * s + b[0] * t, a[1] * s + b[1] * t, a[2] * s + b[2] * t];
+  set(0, l, u, f, p);
+  m.roda.forEach((r, i) => {
+    const cy = SP.yTop - r.pL, cx = r.sx * (SP.tx - Math.abs(cy + .012) * .06), cz = r.sz * SP.tz, C = W(cx, cy, cz), cam = (cy + .008) * .9 * r.sx, cs = Math.cos(cam), sn = Math.sin(cam), l1 = ad(l, u, cs, -sn), u1 = ad(l, u, sn, cs), a = r.st, X = ad(l1, f, Math.cos(a), -Math.sin(a)), Z = ad(l1, f, Math.sin(a), Math.cos(a));
+    set(5 + i, X, u1, Z, C); const c = Math.cos(r.a), s = Math.sin(r.a); set(1 + i, X, ad(u1, Z, c, s), ad(u1, Z, -s, c), C);
+    // porok dimodelkan untuk sisi kiri & kanan lewat tanda di mesh
+    const arah = (A, B, up) => { let d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]]; const n = Math.hypot(...d); d = d.map(q => q / n); let x = [up[1] * d[2] - up[2] * d[1], up[2] * d[0] - up[0] * d[2], up[0] * d[1] - up[1] * d[0]]; const xl = Math.hypot(...x); x = x.map(q => q / xl); return [x, [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]], d, n]; };
+    const A = W(r.sx * .024, -.02, cz), B = W(cx - r.sx * .036, cy - .013, cz), q = arah(A, B, u), k = q[3] / .075; set(9 + i, q[0], q[1], q[2].map(e => e * k), A);
+    const zs = cz - r.sz * .0 + (r.sz > 0 ? -.017 : .017), A2 = W(r.sx * .05, r.sz > 0 ? .032 : .043, zs), B2 = ad(ad(A, B, .36, .64), u, 1, .004).map((e, j) => e + f[j] * (r.sz > 0 ? -.013 : .013)), h = arah(A2, B2, f); set(13 + i, h[0], h[1], h[2], A2); const o = A2.map((e, j) => e + h[2][j] * .015), n = h[3] - .02; set(17 + i, h[0], h[1], h[2].map(e => e * n), o);
+  }); return T;
+}
