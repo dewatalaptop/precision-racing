@@ -11,7 +11,7 @@ export class Mobil {
   constructor() {
     this.p = [0, 1, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.R = new Float64Array(9);
     this.roda = ORI.map(([sx, sz]) => ({ sx, sz, om: 0, a: 0, L: .04, pL: .04, kontak: false, slip: 0, N: 0, st: 0, cx: 0, cy: 0, cz: 0, surf: 0 }));
-    this.gas = 0; this.belok = 0; this.servo = 0; this.setir = { sudut: SPEK.kunci, tsm: .5, terbang: .76, gigit: [1, 1.05], redam: 1.2, profil: 1, drag: .06 };
+    this.gas = 0; this.belok = 0; this.servo = 0; this.setir = { sudut: SPEK.kunci, tsm: .5, terbang: .76, gigit: [1, 1.05], redam: 1.2, samping: 1, profil: 1, drag: .06 };
     this.esc = 'netral'; this.udara = 0; this.bentur = 0; this.mendarat = 0; this.energi = 0; this.beban = 0; this.vf = 0; this.F = [0, 0, 0]; this.T = [0, 0, 0]; this.daya = 1; this.air = 1;
   }
   taruh(x, z, yaw) { this.p = [x, tanah(x, z) + .068, z]; this.q = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; for (const r of this.roda) { r.om = 0; r.L = r.pL = .03; } this.udara = 0; this.servo = 0; this.rot(); }
@@ -76,7 +76,7 @@ export class Mobil {
           const vl = px * gx + py * gy + pz * gz, vs = px * sx + py * sy + pz * sz, sf2 = r.surf = permukaan(wx, wz);
           const mu = (sf2 === 0 ? 1.12 : sf2 === 1 ? .84 : .74) * this.setir.gigit[r.sz < 0 ? 1 : 0] * (1.06 - Math.min(.22, Fz * .006));
           const av = Math.abs(vl), k1 = (r.om * S.r - vl) / Math.max(av, 1.8) / .16, k2 = -vs / (av + .55) / .17, rho = Math.hypot(k1, k2) + 1e-6;
-          const c = rho < 1 ? rho * (1.5 - .5 * rho * rho) : .84 + .16 / (1 + (rho - 1) * .55), fm = mu * Fz * c / rho; let f1 = fm * k1, f2 = fm * k2;
+          const c = rho < 1 ? rho * (1.5 - .5 * rho * rho) : .84 + .16 / (1 + (rho - 1) * .55), fm = mu * Fz * c / rho; let f1 = fm * k1, f2 = fm * k2; if (this.setir.samping < 1) { const e = Math.hypot(k1 * this.setir.samping, k2) + 1e-6, d = e < 1 ? e * (1.5 - .5 * e * e) : .84 + .16 / (1 + (e - 1) * .55); f2 = mu * Fz * d / e * k2; }  // ban tetap menggigit ke samping saat digas
           const gel = (sf2 === 2 ? .085 : sf2 === 1 ? .05 : .022) * Fz * clamp(vl * 3, -1, 1); // hambatan gelinding
           r.slip = Math.hypot(r.om * S.r - vl, vs); gaya0 = f1; f1 -= gel;
           this.gaya(nx * Fz + gx * f1 + sx * f2, ny * Fz + gy * f1 + sy * f2, nz * Fz + gz * f1 + sz * f2, rx, ry + .012 * uy, rz);
