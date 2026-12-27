@@ -132,4 +132,4 @@ export const garis = (() => {
   for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) { const b = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[b] ** 2 + 2 * 5.2 * ds)); }
   return { n, ds, x, z, k, v, st };
 })();
-export const PILOT = [.4, tinggiDi(0, 31.3) + 3.5, 30.08];   // mata pemain di panggung pilot
+export const PILOT = [0, tinggiDi(0, 31.3) + 8.2, 31.5];   // mata pemain di panggung pilot

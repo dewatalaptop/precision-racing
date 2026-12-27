@@ -50,3 +50,7 @@ ol{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:2px 
 @media(prefers-reduced-motion:reduce){#hitung.pop,#bBalik.kedip{animation:none}}
 #hud:has(~#hasil.on),#hud:has(~#jedaP.on),#hud:has(~#atur.on){opacity:0!important;visibility:hidden}
 #hasil .aksi{grid-template-columns:1fr}
+#tSetir,#tPedal{position:absolute;bottom:calc(18px + var(--b));display:none;gap:10px;align-items:flex-end}.pakaiTombol #tSetir,.pakaiTombol #tPedal{display:flex}.pakaiTombol #kemudi,.pakaiTombol #pelatuk{display:none}
+#tSetir{left:calc(18px + var(--s))}#tPedal{right:calc(18px + var(--k))}.kidal #tSetir{left:auto;right:calc(18px + var(--k))}.kidal #tPedal{right:auto;left:calc(18px + var(--s))}
+.tb{width:clamp(76px,13.5vw,108px);height:clamp(84px,25vh,112px);display:grid;place-content:center;justify-items:center;background:#1b1210a6;border:2px solid #fff6;border-radius:14px;font-size:17px;font-weight:800}.tb svg{width:42px;height:42px;fill:var(--ink)}
+#tGas{height:clamp(104px,34vh,150px);background:#e8481cb8}.tb.on{background:var(--ink);color:#1b1210;text-shadow:none;border-color:var(--ink)}.tb.on svg{fill:#1b1210}#tGas.on{background:var(--kuning);border-color:var(--kuning)}

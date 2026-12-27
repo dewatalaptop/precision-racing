@@ -39,7 +39,7 @@ export class Mobil {
     // ESC: dorong pelatuk = rem dulu; lepas ke netral, lalu dorong lagi = mundur
     let g = this.gas; if (Math.abs(g) < .04) g = 0;
     if (g > 0) this.esc = 'maju'; else if (g === 0) { if (this.esc === 'rem' && Math.abs(vf) < 1.2) this.esc = 'siapMundur'; else if (this.esc === 'mundur') this.esc = 'siapMundur'; }
-    else if (this.esc === 'siapMundur' || this.esc === 'mundur') this.esc = 'mundur'; else this.esc = 'rem';
+    else if (this.esc === 'siapMundur' || this.esc === 'mundur') this.esc = 'mundur'; else { this.esc = 'rem'; if (this.setir.mundurOto && Math.abs(vf) < .35) { if ((this.tahan = (this.tahan || 0) + dt) > .3) { this.esc = 'mundur'; this.tahan = 0; } } else this.tahan = 0; }
     let rata = 0; for (const r of this.roda) rata += r.om * .25;
     const vm = S.vmax * this.setir.profil * this.daya * (this.setir.sel || 1), oMax = vm / S.r; let Td = 0, Tb = 0;
     const lim = Math.min(S.F * (.55 + .45 * this.setir.profil), S.P * (this.setir.sel || 1) ** 1.6 / Math.max(3, Math.abs(rata) * S.r)) * S.r;
