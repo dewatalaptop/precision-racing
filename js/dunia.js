@@ -66,12 +66,12 @@ const dasarJ = new Float64Array(J.n);
 const pipaL = new Uint8Array(J.n), pipaR = new Uint8Array(J.n);
 for (let i = 0; i < J.n; i++) {
   let km = 0; for (let q = -14; q <= 14; q++) km += J.k[(i + q + J.n) % J.n]; km /= 29;
-  if (T.drift) continue; if (km > .045) pipaL[i] = 1; if (km < -.045) pipaR[i] = 1;
+  if (T.aspal) continue; if (km > .045) pipaL[i] = 1; if (km < -.045) pipaR[i] = 1;
   const s = i * J.ds; if (Math.abs(km) < .02 && (s % 14) < 6 && profil[i] < .01) { (Math.floor(s / 14) % 2 ? pipaL : pipaR)[i] = 1; }
 }
 export { pipaL, pipaR, profil };
 
-export const tinggi = new Float32Array(N * N), lat = new Float32Array(N * N).fill(99), sepanjang = T.drift ? new Float32Array(N * N) : null, kerb = T.drift ? new Uint8Array(N * N) : null;
+export const tinggi = new Float32Array(N * N), lat = new Float32Array(N * N).fill(99), sepanjang = T.aspal ? new Float32Array(N * N) : null, kerb = T.aspal ? new Uint8Array(N * N) : null;
 const pp = new Uint8Array(N * N);
 // dalam fungsi (bukan tingkat modul) supaya dipercepat mesin JS: ini bagian termahal saat memuat
 (function medan(tinggi, lat, pp, J, profil, dasarJ, pipaL, pipaR, N, CELL, HALF, HW, K, D0, D1, DR) {
@@ -86,17 +86,17 @@ const pp = new Uint8Array(N * N);
       if (q >= 0) {
         const fx = sn[q], fz = cs[q], dx = x - Jx[q], dz = z - Jz[q], t = clamp((dx * fx + dz * fz) / J.ds, -1, 1), l = dx * fz - dz * fx, q2 = (q + (t > 0 ? 1 : n - 1)) % n, w = Math.abs(t), w1 = 1 - w, a = Math.abs(l);
         lat[o] = l; if (DR) { sepanjang[o] = (q + t) * J.ds; let km = 0; for (let e = -7; e <= 7; e++) km += Jk[(q + e + n) % n]; if (km / 15 * Math.sign(l) > .085) kerb[o] = 1; } if (l > 0 ? pipaL[q] : pipaR[q]) pp[o] = 1;
-        const k = Jk[q] * w1 + Jk[q2] * w, tilt = clamp(k * 1.5, -.2, .2);
-        let ht = dasarJ[q] * w1 + dasarJ[q2] * w + (profil[q] * w1 + profil[q2] * w) * sm(HW + .95, HW + .1, a) - tilt * clamp(l, -HW - .3, HW + .3);
+        const k = Jk[q] * w1 + Jk[q2] * w, tilt = clamp(k * 1.5, -.2, .2), tp = DR ? 1.25 : .3;
+        let ht = dasarJ[q] * w1 + dasarJ[q2] * w + (profil[q] * w1 + profil[q2] * w) * sm(HW + .95, HW + .1, a) - tilt * clamp(l, -HW - tp, HW + tp);
         if (l * k < 0 && !DR) ht += .24 * sm(1.1, 2.5, a) * Math.min(1, Math.abs(k) * 7) * sm(4.2, 2.9, a);
-        const m = sm(HW + 2.9, HW + .35, a); h = h * (1 - m) + ht * m;
-        if (a > HW) h += (b2[i] - .5) * .09 * sm(HW, HW + 1, a);
+        const m = (DR ? sm(HW + 3.9, HW + 1.25, a) : sm(HW + 2.9, HW + .35, a)); h = h * (1 - m) + ht * m;
+        if (a > HW) h += (b2[i] - .5) * .09 * (DR ? sm(HW + 1.2, HW + 2.2, a) : sm(HW, HW + 1, a));
       } else h += (b2[i] - .5) * .09;
       tinggi[o] = h;
     }
   };
   for (let j = 0; j < N; j++) baris(j);
-})(tinggi, lat, pp, J, profil, dasarJ, pipaL, pipaR, N, CELL, HALF, HW, T.kubangan, T.dasar[0], T.dasar[1], T.drift);
+})(tinggi, lat, pp, J, profil, dasarJ, pipaL, pipaR, N, CELL, HALF, HW, T.kubangan, T.dasar[0], T.dasar[1], T.aspal);
 const bil = (A, x, z) => { let u = (x + HALF) / CELL, v = (z + HALF) / CELL; u = u < 0 ? 0 : u > N - 1.001 ? N - 1.001 : u; v = v < 0 ? 0 : v > N - 1.001 ? N - 1.001 : v; const i = u | 0, j = v | 0, f = u - i, g = v - j, o = j * N + i; return (A[o] * (1 - f) + A[o + 1] * f) * (1 - g) + (A[o + N] * (1 - f) + A[o + N + 1] * f) * g; };
 export const tinggiDi = (x, z) => bil(tinggi, x, z);
 const sel = (x, z) => clamp(Math.round((z + HALF) / CELL), 0, N - 1) * N + clamp(Math.round((x + HALF) / CELL), 0, N - 1);
@@ -105,10 +105,10 @@ export const latDi = (x, z) => lat[sel(x, z)] > 90 ? 99 : bil(lat, x, z);
 export function tanah(x, z) {
   let h = bil(tinggi, x, z); const o = sel(x, z), l0 = Math.abs(lat[o]);
   if (pp[o] && l0 > HW - .2 && l0 < HW + .2) { const d = Math.abs(bil(lat, x, z)) - HW, q = PIPE_R * PIPE_R - d * d; if (q > 0) h += Math.sqrt(q) + .012; }
-  return h + (l0 > HW + .25 ? (noise(x * 9, z * 9) - .5) * .02 : T.drift ? 0 : (noise(x * 7, z * 7) - .5) * .005);
+  return h + (l0 > HW + (T.aspal ? 1.2 : .25) ? (noise(x * 9, z * 9) - .5) * .02 : T.aspal ? 0 : (noise(x * 7, z * 7) - .5) * .005);
 }
 // 0 lintasan padat, 1 tanah gembur, 2 rumput
-export const permukaan = (x, z) => { const a = Math.abs(lat[sel(x, z)]); return a < HW + .1 ? 0 : a < HW + .9 ? 1 : 2; };
+export const permukaan = (x, z) => { const a = Math.abs(lat[sel(x, z)]); return a < HW + (T.aspal ? .25 : .1) ? 0 : a < HW + .9 ? 1 : 2; };
 
 // ---- benda diam: {jenis,x,z,yaw,r,h,...}; r = jari-jari tabrakan
 const diAir = (x, z) => T.kubangan && Math.hypot(x - T.kubangan[0], z - T.kubangan[1]) < T.kubangan[2] + 1.2;
@@ -126,13 +126,13 @@ export const benda = [], flora = [];
   for (const [px, pz, sd] of T.batang || []) { const i = dekat(px, pz), d = sd * (HW + 1.5), x = J.x[i] + Math.cos(J.yaw[i]) * d, z = J.z[i] - Math.sin(J.yaw[i]) * d, y = J.yaw[i] + (rnd() - .5) * .3; if (Math.abs(latDi(x, z)) < HW + 1.1) continue; const pj = 1.5 + rnd() * .7; for (let q = -4; q <= 4; q++) tambah(q ? 'maya' : 'batang', x + Math.sin(y) * q / 4 * pj, z + Math.cos(y) * q / 4 * pj, .24, .42, { yaw: y, pj }); }
   petak(T.tunggul || 0, 1.3, (x, z) => tambah('tunggul', x, z, .3, .42)); petak(T.rayap || 0, 1.5, (x, z) => { const s = .6 + rnd() * .8; tambah('rayap', x, z, .34 * s, 1.1 * s, { s }); });
   // flora: pohon berbatang ikut bertabrakan
-  for (const f of T.flora) { const ada = []; for (let q = 0; q < f.n * 50 && ada.length < f.n; q++) { const lr = f.t === 'rimba' || f.t === 'akasia' ? 9 : 1, x = PAGAR.x0 - lr + rnd() * (PAGAR.x1 - PAGAR.x0 + lr * 2), z = PAGAR.z0 - lr + rnd() * (PAGAR.z1 - PAGAR.z0 + lr * 2), a = Math.abs(latDi(x, z)), s = f.s[0] + Math.pow(rnd(), 1.4) * (f.s[1] - f.s[0]); if (a < HW + f.hindar * (.7 + .3 * s) || diAir(x, z) || Math.hypot(x * .7, z - 31) < (lr > 1 ? 7.5 : 4)) continue; if (lr === 1 && noise(x * .22 + 60, z * .22) < .42) continue; if (ada.some(o => Math.hypot(o.x - x, o.z - z) < f.jr * (.75 + .25 * s)) || !lepas(x, z, lr > 1 ? .5 : .1)) continue; const o = { t: f.t, x, z, y: tinggiDi(x, z) - .03, s, yaw: rnd() * 6.283, w: rnd() }; ada.push(o); flora.push(o); }
+  for (const f of T.flora) { const ada = []; for (let q = 0; q < f.n * 50 && ada.length < f.n; q++) { const lr = f.t === 'rimba' || f.t === 'akasia' ? 9 : 1, x = PAGAR.x0 - lr + rnd() * (PAGAR.x1 - PAGAR.x0 + lr * 2), z = PAGAR.z0 - lr + rnd() * (PAGAR.z1 - PAGAR.z0 + lr * 2), a = Math.abs(latDi(x, z)), s = f.s[0] + Math.pow(rnd(), 1.4) * (f.s[1] - f.s[0]); if (a < HW + f.hindar * (.7 + .3 * s) || diAir(x, z) || Math.hypot(x * .7, z - 31) < (lr > 1 ? 7.5 : 4)) continue; if (T.aspal && lr > 1 && z > -35 && z < 34 && x > -49 && x < 45) continue; /* pandangan dari panggung pilot tetap bersih */ if (lr === 1 && noise(x * .22 + 60, z * .22) < .42) continue; if (ada.some(o => Math.hypot(o.x - x, o.z - z) < f.jr * (.75 + .25 * s)) || !lepas(x, z, lr > 1 ? .5 : .1)) continue; const o = { t: f.t, x, z, y: tinggiDi(x, z) - .03, s, yaw: rnd() * 6.283, w: rnd() }; ada.push(o); flora.push(o); }
     for (const o of ada) if (f.t === 'rimba' || f.t === 'akasia') tambah('pohon', o.x, o.z, (f.t === 'rimba' ? .24 : .17) * o.s, 6); }
   for (const x of [-2.3, 2.3]) for (const z of [30.2, 32.4]) tambah('tiang', x, z, .07, 3);
 }
 // garis balap: garis tengah yang diregangkan di dalam lebar lintasan
 export const garis = (() => {
-  const st = 4, n = Math.floor(J.n / st), o = new Float64Array(n), M = T.drift ? HW - .75 : 1.35, X = new Float64Array(n), Z = new Float64Array(n), cs = new Float64Array(n), sn = new Float64Array(n), px = i => X[i] + cs[i] * o[i], pz = i => Z[i] - sn[i] * o[i];
+  const st = 4, n = Math.floor(J.n / st), o = new Float64Array(n), M = T.aspal ? HW - .75 : 1.35, X = new Float64Array(n), Z = new Float64Array(n), cs = new Float64Array(n), sn = new Float64Array(n), px = i => X[i] + cs[i] * o[i], pz = i => Z[i] - sn[i] * o[i];
   for (let i = 0; i < n; i++) { X[i] = J.x[i * st]; Z[i] = J.z[i * st]; cs[i] = Math.cos(J.yaw[i * st]); sn[i] = Math.sin(J.yaw[i * st]); }
   const rapat = () => { for (let i = 0; i < n; i++) { const a = (i + n - 1) % n, b = (i + 1) % n, mx = (px(a) + px(b)) / 2 - px(i), mz = (pz(a) + pz(b)) / 2 - pz(i); o[i] = clamp(o[i] + (mx * cs[i] - mz * sn[i]) * .9, -M, M); } }; for (let it = 0; it < 500; it++) rapat();
   const x = new Float64Array(n), z = new Float64Array(n), k = new Float64Array(n), v = new Float64Array(n), ds = J.ds * st;

@@ -13,9 +13,9 @@ const HASIL = {
     warna: { tanah: [.92, .82, .72], rumput: [1.0, 1.08, .74], pekat: .95, helai: [[.05, .12, .018], [.10, .19, .03], [.26, .22, .09]], debu: [.25, .185, .115], bubuk: [.36, .28, .20], daun: [[.95, 1.22, .85], [1.3, 1.3, .8]] }, rumput: { tinggi: 1.15, lebat: .42 },
     flora: [{ t: 'rimba', n: 190, jr: 2.7, s: [.8, 1.25], hindar: 2.1 }, { t: 'muda', n: 190, jr: 1.0, s: [.6, 1.3], hindar: 1.1 }, { t: 'pakis', n: 430, jr: .55, s: [.55, 1.25], hindar: .55 }], tunggul: 12,
     satwa: [['rusa', 7, 8, -30, 9, 6], ['rusa', 4, 31, 0, 3, 2.5], ['babi', 5, -30, -22, 6, 4], ['harimau', 1, 14, -22, 4, 3], ['gajah', 2, 26, 14, 4, 2.5], ['gajah', 1, -31, 7.5, 3, 2], ['rusa', 4, -8, 19.5, 6, 2], ['burung', 7, 0, 0, 26, 9]], suara: 1 },
-  // jalan aspal pegunungan untuk mode drift: pembatas jalan di kedua sisi, garis cat, tanpa lompatan
-  drift: { nama: 'Touge', ket: 'Jalan gunung', drift: 1, hw: 1.5, pembatas: 2.0, lat: 4.4, vMaks: 7.6, rem: 3.2, aset: 'assets/drift/', berkas: { 'rumput.webp': 'assets/hutan/', 'rumput_n.jpg': 'assets/hutan/' }, dasar: [2.2, .5], batu: 45, spanduk: .05, ban: 0, umbul: 0,
-    P: [[-24,25],[-8,25],[8,25],[21,24],[31,19.5],[32.5,11.5],[25,7],[14,9.5],[4,13],[-5,9.5],[-5,1],[3,-4],[15,-3.5],[27,-5],[33,-12],[28,-20],[17,-19],[8,-13],[-2,-13],[-9,-19.5],[-19,-24],[-30,-20],[-32,-11],[-24,-5],[-17,1],[-20,9],[-31,11],[-38,17],[-34,24]],
+  // sirkuit aspal pegunungan untuk mobil touring: lintasan lurus panjang, tikungan mengalir, pagar baja, tanpa lompatan
+  touring: { nama: 'Touring', ket: 'Sirkuit aspal', aspal: 1, hw: 2.6, pembatas: 3.6, lat: 14, vMaks: 21, rem: 9, aset: 'assets/drift/', berkas: { 'rumput.webp': 'assets/hutan/', 'rumput_n.jpg': 'assets/hutan/' }, dasar: [2.0, .3], batu: 45, spanduk: .16, ban: 0, umbul: 0,
+    P: [[-32,25],[-16,25],[2,25],[18,25],[31,23.5],[39,16.5],[38.5,7],[30,1.5],[19,3],[9,8.5],[-3,11],[-12.5,6],[-11,-4],[0,-9],[14,-9.5],[28,-11.5],[38,-17.5],[37.5,-27],[27,-32],[11,-30],[-5,-23.5],[-19,-20],[-31,-24.5],[-41.5,-22.5],[-45,-13],[-43.5,0],[-44,13],[-41,22]],
     fitur: () => [], jerami: [], batang: [],
     warna: { tanah: [.40, .41, .44], rumput: [1.05, .82, .52], pekat: .95, helai: [[.10, .13, .025], [.24, .20, .045], [.46, .30, .10]], debu: [.3, .29, .28], bubuk: [2.1, 2.1, 2.16], daun: [[1.9, .62, .30], [2.3, 1.35, .42]] }, rumput: { tinggi: 1.2, lebat: .6 },
     flora: [{ t: 'rimba', n: 85, jr: 3.4, s: [.75, 1.15], hindar: 2.4 }, { t: 'muda', n: 110, jr: 1.2, s: [.6, 1.2], hindar: 1.4 }], tunggul: 3, satwa: [], suara: 1 },
@@ -28,5 +28,5 @@ const HASIL = {
     satwa: [['gajah', 4, 27.5, 5, 5, 2.2], ['jerapah', 4, -34, 1.5, 6, 3], ['zebra', 8, 10, -19, 10, 4.5], ['banteng', 5, -30, -17, 6, 5], ['rusa', 9, 3, 1, 7, 4], ['rusa', 5, -36, 17.5, 5, 2], ['zebra', 4, -10, 17.5, 9, 3], ['burung', 9, 24, 8, 22, 8]], suara: 2 },
 };
 export const URUT = Object.keys(HASIL), TREK_SEMUA = HASIL;
-const baca = () => { try { if (typeof process !== 'undefined' && process.env?.TREK) return process.env.TREK; } catch { } try { const q = new URLSearchParams(location.search).get('trek'); if (q) return q; } catch { } try { return JSON.parse(localStorage.getItem('laterit.v1') || '{}').trek; } catch { } };
-const id0 = baca(); export const ID = HASIL[id0] ? id0 : 'sirkuit', T = HASIL[ID], DRIFT = !!T.drift;
+const baca = () => { try { if (typeof process !== 'undefined' && process.env?.TREK) return process.env.TREK; } catch { } try { const q = new URLSearchParams(location.search).get('trek'); if (q) return q; } catch { } try { const t = JSON.parse(localStorage.getItem('laterit.v1') || '{}').trek; return t === 'drift' ? 'touring' : t; } catch { } };
+const id0 = baca(); export const ID = HASIL[id0] ? id0 : 'sirkuit', T = HASIL[ID], ASPAL = !!T.aspal;
