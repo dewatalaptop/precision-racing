@@ -1,6 +1,6 @@
 // Dunia: sirkuit, permukaan tanah (peta tinggi), dan letak rintangan. Satuan meter, skala asli.
 import { T } from './trek.js';
-export const S = 128, N = 1024, CELL = S / N, HALF = S / 2, HW = 2.05;   // HW: setengah lebar lintasan
+export const S = 128, N = 1024, CELL = S / N, HALF = S / 2, HW = T.hw || 2.05;   // HW: setengah lebar lintasan
 export const PIPE_R = 0.05;
 export const PAGAR = { x0: -52, x1: 47, z0: -38, z1: 33.5 };
 
@@ -66,15 +66,15 @@ const dasarJ = new Float64Array(J.n);
 const pipaL = new Uint8Array(J.n), pipaR = new Uint8Array(J.n);
 for (let i = 0; i < J.n; i++) {
   let km = 0; for (let q = -14; q <= 14; q++) km += J.k[(i + q + J.n) % J.n]; km /= 29;
-  if (km > .045) pipaL[i] = 1; if (km < -.045) pipaR[i] = 1;
+  if (T.drift) continue; if (km > .045) pipaL[i] = 1; if (km < -.045) pipaR[i] = 1;
   const s = i * J.ds; if (Math.abs(km) < .02 && (s % 14) < 6 && profil[i] < .01) { (Math.floor(s / 14) % 2 ? pipaL : pipaR)[i] = 1; }
 }
 export { pipaL, pipaR, profil };
 
-export const tinggi = new Float32Array(N * N), lat = new Float32Array(N * N).fill(99);
+export const tinggi = new Float32Array(N * N), lat = new Float32Array(N * N).fill(99), sepanjang = T.drift ? new Float32Array(N * N) : null, kerb = T.drift ? new Uint8Array(N * N) : null;
 const pp = new Uint8Array(N * N);
 // dalam fungsi (bukan tingkat modul) supaya dipercepat mesin JS: ini bagian termahal saat memuat
-(function medan(tinggi, lat, pp, J, profil, dasarJ, pipaL, pipaR, N, CELL, HALF, HW, K, D0, D1) {
+(function medan(tinggi, lat, pp, J, profil, dasarJ, pipaL, pipaR, N, CELL, HALF, HW, K, D0, D1, DR) {
   const near = new Int32Array(N * N).fill(-1), d2 = new Float32Array(N * N).fill(1e9), R = 5.5, rc = Math.ceil(R / CELL), n = J.n, Jx = J.x, Jz = J.z, Jk = J.k, sn = J.yaw.map(Math.sin), cs = J.yaw.map(Math.cos);
   const cap = i => { const ci = Math.round((Jx[i] + HALF) / CELL), cj = Math.round((Jz[i] + HALF) / CELL); for (let b = -rc; b <= rc; b++) { const zz = (cj + b) * CELL - HALF - Jz[i], zz2 = zz * zz; let o = (cj + b) * N + ci - rc, xx = (ci - rc) * CELL - HALF - Jx[i]; for (let a = -rc; a <= rc; a++, o++, xx += CELL) { const d = xx * xx + zz2; if (d < d2[o]) { d2[o] = d; near[o] = i; } } } };
   for (let i = 0; i < n; i++) cap(i);
@@ -85,10 +85,10 @@ const pp = new Uint8Array(N * N);
       const o = j * N + i, x = i * CELL - HALF, q = near[o]; let h = K && Math.hypot(x - K[0], z - K[1]) < K[2] + 3.5 ? dasar(x, z) : ((b17[i] - .5) * D0 + (b7[i] - .5) * D1) * sm(62, 46, Math.sqrt(x * x + z * z * 1.3225));
       if (q >= 0) {
         const fx = sn[q], fz = cs[q], dx = x - Jx[q], dz = z - Jz[q], t = clamp((dx * fx + dz * fz) / J.ds, -1, 1), l = dx * fz - dz * fx, q2 = (q + (t > 0 ? 1 : n - 1)) % n, w = Math.abs(t), w1 = 1 - w, a = Math.abs(l);
-        lat[o] = l; if (l > 0 ? pipaL[q] : pipaR[q]) pp[o] = 1;
+        lat[o] = l; if (DR) { sepanjang[o] = (q + t) * J.ds; let km = 0; for (let e = -7; e <= 7; e++) km += Jk[(q + e + n) % n]; if (km / 15 * Math.sign(l) > .085) kerb[o] = 1; } if (l > 0 ? pipaL[q] : pipaR[q]) pp[o] = 1;
         const k = Jk[q] * w1 + Jk[q2] * w, tilt = clamp(k * 1.5, -.2, .2);
         let ht = dasarJ[q] * w1 + dasarJ[q2] * w + (profil[q] * w1 + profil[q2] * w) * sm(HW + .95, HW + .1, a) - tilt * clamp(l, -HW - .3, HW + .3);
-        if (l * k < 0) ht += .24 * sm(1.1, 2.5, a) * Math.min(1, Math.abs(k) * 7) * sm(4.2, 2.9, a);
+        if (l * k < 0 && !DR) ht += .24 * sm(1.1, 2.5, a) * Math.min(1, Math.abs(k) * 7) * sm(4.2, 2.9, a);
         const m = sm(HW + 2.9, HW + .35, a); h = h * (1 - m) + ht * m;
         if (a > HW) h += (b2[i] - .5) * .09 * sm(HW, HW + 1, a);
       } else h += (b2[i] - .5) * .09;
@@ -96,7 +96,7 @@ const pp = new Uint8Array(N * N);
     }
   };
   for (let j = 0; j < N; j++) baris(j);
-})(tinggi, lat, pp, J, profil, dasarJ, pipaL, pipaR, N, CELL, HALF, HW, T.kubangan, T.dasar[0], T.dasar[1]);
+})(tinggi, lat, pp, J, profil, dasarJ, pipaL, pipaR, N, CELL, HALF, HW, T.kubangan, T.dasar[0], T.dasar[1], T.drift);
 const bil = (A, x, z) => { let u = (x + HALF) / CELL, v = (z + HALF) / CELL; u = u < 0 ? 0 : u > N - 1.001 ? N - 1.001 : u; v = v < 0 ? 0 : v > N - 1.001 ? N - 1.001 : v; const i = u | 0, j = v | 0, f = u - i, g = v - j, o = j * N + i; return (A[o] * (1 - f) + A[o + 1] * f) * (1 - g) + (A[o + N] * (1 - f) + A[o + N + 1] * f) * g; };
 export const tinggiDi = (x, z) => bil(tinggi, x, z);
 const sel = (x, z) => clamp(Math.round((z + HALF) / CELL), 0, N - 1) * N + clamp(Math.round((x + HALF) / CELL), 0, N - 1);
@@ -105,7 +105,7 @@ export const latDi = (x, z) => lat[sel(x, z)] > 90 ? 99 : bil(lat, x, z);
 export function tanah(x, z) {
   let h = bil(tinggi, x, z); const o = sel(x, z), l0 = Math.abs(lat[o]);
   if (pp[o] && l0 > HW - .2 && l0 < HW + .2) { const d = Math.abs(bil(lat, x, z)) - HW, q = PIPE_R * PIPE_R - d * d; if (q > 0) h += Math.sqrt(q) + .012; }
-  return h + (l0 > HW + .25 ? (noise(x * 9, z * 9) - .5) * .02 : (noise(x * 7, z * 7) - .5) * .005);
+  return h + (l0 > HW + .25 ? (noise(x * 9, z * 9) - .5) * .02 : T.drift ? 0 : (noise(x * 7, z * 7) - .5) * .005);
 }
 // 0 lintasan padat, 1 tanah gembur, 2 rumput
 export const permukaan = (x, z) => { const a = Math.abs(lat[sel(x, z)]); return a < HW + .1 ? 0 : a < HW + .9 ? 1 : 2; };
@@ -132,16 +132,16 @@ export const benda = [], flora = [];
 }
 // garis balap: garis tengah yang diregangkan di dalam lebar lintasan
 export const garis = (() => {
-  const st = 4, n = Math.floor(J.n / st), o = new Float64Array(n), M = 1.35, X = new Float64Array(n), Z = new Float64Array(n), cs = new Float64Array(n), sn = new Float64Array(n), px = i => X[i] + cs[i] * o[i], pz = i => Z[i] - sn[i] * o[i];
+  const st = 4, n = Math.floor(J.n / st), o = new Float64Array(n), M = T.drift ? HW - .75 : 1.35, X = new Float64Array(n), Z = new Float64Array(n), cs = new Float64Array(n), sn = new Float64Array(n), px = i => X[i] + cs[i] * o[i], pz = i => Z[i] - sn[i] * o[i];
   for (let i = 0; i < n; i++) { X[i] = J.x[i * st]; Z[i] = J.z[i * st]; cs[i] = Math.cos(J.yaw[i * st]); sn[i] = Math.sin(J.yaw[i * st]); }
   const rapat = () => { for (let i = 0; i < n; i++) { const a = (i + n - 1) % n, b = (i + 1) % n, mx = (px(a) + px(b)) / 2 - px(i), mz = (pz(a) + pz(b)) / 2 - pz(i); o[i] = clamp(o[i] + (mx * cs[i] - mz * sn[i]) * .9, -M, M); } }; for (let it = 0; it < 500; it++) rapat();
   const x = new Float64Array(n), z = new Float64Array(n), k = new Float64Array(n), v = new Float64Array(n), ds = J.ds * st;
   for (let i = 0; i < n; i++) { x[i] = px(i); z[i] = pz(i); }
   for (let i = 0; i < n; i++) { const a = (i + n - 2) % n, b = (i + 2) % n; let d = Math.atan2(x[b] - x[i], z[b] - z[i]) - Math.atan2(x[i] - x[a], z[i] - z[a]); d = Math.atan2(Math.sin(d), Math.cos(d)); k[i] = d / (2 * ds); }
-  for (let i = 0; i < n; i++) v[i] = Math.min(17, Math.sqrt(7.2 / Math.max(.02, Math.abs(k[i]))));
+  for (let i = 0; i < n; i++) v[i] = Math.min(T.vMaks || 17, Math.sqrt((T.lat || 7.2) / Math.max(.02, Math.abs(k[i]))));
   // batas kecepatan di rintangan supaya pendaratan pas
   for (const f of fitur) { const a = Math.floor(((f.s % J.L + J.L) % J.L) / ds); for (let q = -3; q < f.jauh / ds; q++) v[(a + q + n) % n] = Math.min(v[(a + q + n) % n], f.laju); }
-  for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) { const b = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[b] ** 2 + 2 * 5.2 * ds)); }
+  for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) { const b = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[b] ** 2 + 2 * (T.rem || 5.2) * ds)); }
   return { n, ds, x, z, k, v, st };
 })();
 export const PILOT = [0, tinggiDi(0, 31.3) + 8.2, 31.5];   // mata pemain di panggung pilot

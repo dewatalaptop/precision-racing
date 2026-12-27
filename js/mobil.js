@@ -1,6 +1,7 @@
 // Model mobil: stadium truck 1/10 dengan spatbor lebar. Semua bagian dalam satu mesh bertulang (1 draw call per mobil).
 import { Mesh, hex, VSIZE } from './bentuk.js';
 import { SPEK as S } from './fisika.js';
+import { DRIFT } from './trek.js';
 // tulang: 0 sasis/bodi, 1-4 roda, 5-8 porok+gardan, 9-12 lengan, 13-16 tabung peredam, 17-20 per + batang
 // 21 antena (lentur), 22 bendera (lentur + berkibar)
 export const NT = 23, ANT = { x: .047, y: .088, z: -.098, p: .225 };
@@ -82,7 +83,11 @@ export function modelCorak(k, lod) {
   for (let i = 0, o = 20; i < c.nv; i++, o += VSIZE) for (let j = 0; j < 3; j++) if (g[j] && u[o] === t[j][0] && u[o + 1] === t[j][1] && u[o + 2] === t[j][2]) { u[o] = g[j][0]; u[o + 1] = g[j][1]; u[o + 2] = g[j][2]; break; }
   return { ...c, v: b };
 }
-export const CORAK = [
+export const CORAK = DRIFT ? [   // mobil drift: bentuk & lukisan ada di drift.js; tx = letak roda ke samping
+  { id: 'ae86', nama: 'AE86 Tahu Bulat', a: '#f0f0eb', b: '#131416', tx: .0745, roda: { velg: '#33363b', bibir: '#c9ccd1', jari: 8, l0: .0016, l1: .0021, dalam: .0062, mur: '#1a1b1e', rem: '#6a6d72', logam: .3, kasar: .4 } },
+  { id: 's15', nama: 'S15 GT Wing', a: '#4a1d96', b: '#ff3d8b', tx: .0835, roda: { velg: '#f2f2f4', bibir: '#e8e9ec', jari: 6, l0: .0019, l1: .0030, dalam: .0070, mur: '#ff3d8b', rem: '#ff3d8b', logam: 0, kasar: .2 } },
+  { id: 'lb', nama: 'LP700 Liberty', a: '#ff6200', b: '#101113', b2: '#ff6200', tx: .0905, roda: { velg: '#17181b', bibir: '#ff6200', jari: 10, ganda: .0014, l0: .0007, l1: .0008, dalam: .0066, mur: '#ff6200', rem: '#ffd21f', logam: .5 } },
+  { id: 'brz', nama: 'BRZ', a: '#0c3fc4', b: '#e9b63a', tx: .0755, roda: { velg: '#c9982e', bibir: '#d8a93c', jari: 5, ganda: .0024, l0: .0010, l1: .0012, dalam: .0050, mur: '#d8dade', rem: '#c8141c', logam: .7 } }] : [
   { nama: 'Surya Purnama', surya: 1, bendera: '#ff5a12', a: '#e2f200', b: '#0a2fa8', c: '#ffffff', t: '#0a2fa8', ak: '#e2f200', velg: '#dcec00' },
   { nama: 'Perak Malam', bendera: '#e01a22', a: '#8f9299', b: '#0d0e11', c: '#e8eaee', t: '#d3121c', ak: '#9aa0a8' }, { nama: 'Biru Samudra', a: '#0f62e0', b: '#0b0f18', c: '#a9e4ff', t: '#ff6a13', ak: '#1f7bff' },
   { nama: 'Oranye Bara', a: '#ff5a12', b: '#121214', c: '#ffd9a8', t: '#ff5a12', ak: '#ff7a1a' }, { nama: 'Hijau Rimba', a: '#46b81c', b: '#0e1310', c: '#e4ffd2', t: '#2f9a10', ak: '#4fc21a' }];

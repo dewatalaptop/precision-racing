@@ -13,6 +13,12 @@ const HASIL = {
     warna: { tanah: [.92, .82, .72], rumput: [1.0, 1.08, .74], pekat: .95, helai: [[.05, .12, .018], [.10, .19, .03], [.26, .22, .09]], debu: [.25, .185, .115], bubuk: [.36, .28, .20], daun: [[.95, 1.22, .85], [1.3, 1.3, .8]] }, rumput: { tinggi: 1.15, lebat: .42 },
     flora: [{ t: 'rimba', n: 190, jr: 2.7, s: [.8, 1.25], hindar: 2.1 }, { t: 'muda', n: 190, jr: 1.0, s: [.6, 1.3], hindar: 1.1 }, { t: 'pakis', n: 430, jr: .55, s: [.55, 1.25], hindar: .55 }], tunggul: 12,
     satwa: [['rusa', 7, 8, -30, 9, 6], ['rusa', 4, 31, 0, 3, 2.5], ['babi', 5, -30, -22, 6, 4], ['harimau', 1, 14, -22, 4, 3], ['gajah', 2, 26, 14, 4, 2.5], ['gajah', 1, -31, 7.5, 3, 2], ['rusa', 4, -8, 19.5, 6, 2], ['burung', 7, 0, 0, 26, 9]], suara: 1 },
+  // jalan aspal pegunungan untuk mode drift: pembatas jalan di kedua sisi, garis cat, tanpa lompatan
+  drift: { nama: 'Touge', ket: 'Jalan gunung', drift: 1, hw: 1.5, pembatas: 2.0, lat: 4.4, vMaks: 7.6, rem: 3.2, aset: 'assets/drift/', berkas: { 'rumput.webp': 'assets/hutan/', 'rumput_n.jpg': 'assets/hutan/' }, dasar: [2.2, .5], batu: 45, spanduk: .05, ban: 0, umbul: 0,
+    P: [[-24,25],[-8,25],[8,25],[21,24],[31,19.5],[32.5,11.5],[25,7],[14,9.5],[4,13],[-5,9.5],[-5,1],[3,-4],[15,-3.5],[27,-5],[33,-12],[28,-20],[17,-19],[8,-13],[-2,-13],[-9,-19.5],[-19,-24],[-30,-20],[-32,-11],[-24,-5],[-17,1],[-20,9],[-31,11],[-38,17],[-34,24]],
+    fitur: () => [], jerami: [], batang: [],
+    warna: { tanah: [.40, .41, .44], rumput: [1.05, .82, .52], pekat: .95, helai: [[.10, .13, .025], [.24, .20, .045], [.46, .30, .10]], debu: [.3, .29, .28], bubuk: [2.1, 2.1, 2.16], daun: [[1.9, .62, .30], [2.3, 1.35, .42]] }, rumput: { tinggi: 1.2, lebat: .6 },
+    flora: [{ t: 'rimba', n: 85, jr: 3.4, s: [.75, 1.15], hindar: 2.4 }, { t: 'muda', n: 110, jr: 1.2, s: [.6, 1.2], hindar: 1.4 }], tunggul: 3, satwa: [], suara: 1 },
   savana: { nama: 'Savana', ket: 'Padang savana', aset: 'assets/savana/', dasar: [2.3, .4], batu: 60, spanduk: .08, ban: 0, umbul: 0, kubangan: [27.5, 11.5, 5.4],
     P: [[-28,24.2],[-10,25],[12,25],[30,24],[41,16],[39,3],[29,-2.5],[19,1],[9,9.5],[-2,11],[-10,4],[-4,-6.5],[9,-10],[24,-10.5],[37,-15],[39,-26],[27,-31],[9,-27.5],[-8,-21],[-22,-27.5],[-37,-30],[-46,-20],[-39,-9],[-27,-3],[-23,5.5],[-33,11],[-45,14],[-41,22]],
     fitur: r => [[29, 23.6, -29, 8.4, u => r(u, 2.3, 3.4, 2.7, .42), 10.5, 3], [24, -1.3, 0, 9, u => .11 * (1 - Math.cos(u / 3 * 2 * Math.PI)) * .5, 7.5, 9], [10, -10, 0, 9.6, u => r(u, 2.5, 4, 3.1, .5), 8, 3], [22, -30.4, 0, 8.4, u => .13 * (1 - Math.cos(u / 2.8 * 2 * Math.PI)) * .5, 7.5, 8], [-29, -29, 0, 7.6, u => r(u, 2, 2.6, 3, .38), 7, 3], [-34, -6, 0, 7, u => r(u, 1.8, 2.2, 3, .3), 6.5, 2]],
@@ -23,4 +29,4 @@ const HASIL = {
 };
 export const URUT = Object.keys(HASIL), TREK_SEMUA = HASIL;
 const baca = () => { try { if (typeof process !== 'undefined' && process.env?.TREK) return process.env.TREK; } catch { } try { const q = new URLSearchParams(location.search).get('trek'); if (q) return q; } catch { } try { return JSON.parse(localStorage.getItem('laterit.v1') || '{}').trek; } catch { } };
-const id0 = baca(); export const ID = HASIL[id0] ? id0 : 'sirkuit', T = HASIL[ID];
+const id0 = baca(); export const ID = HASIL[id0] ? id0 : 'sirkuit', T = HASIL[ID], DRIFT = !!T.drift;

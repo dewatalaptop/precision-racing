@@ -62,3 +62,10 @@ ol{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:2px 
 #hUrut{display:grid;gap:3px}#hUrut li{display:grid;grid-template-columns:22px 14px 1fr auto;gap:8px;align-items:center;color:var(--ink)}#hUrut li.aku{color:var(--kuning)}#hUrut i{width:14px;height:14px;border-radius:3px}
 #iPenuh{font-size:15px;color:#d9c3b2}
 #muatU{font-size:20px;min-height:50px;padding:0 24px}
+#barisTrek{display:grid;gap:5px}
+#warna.mobil{grid-template-columns:1fr 1fr}#warna.mobil button{display:flex;align-items:center;gap:9px;padding:0 10px;min-height:42px;background:#3a2620;font-size:16px;text-align:left;white-space:nowrap}#warna.mobil i{width:26px;height:18px;border-radius:4px;flex:none}
+#drift{position:absolute;left:50%;top:calc(98px + var(--a));transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .15s;font-style:italic;font-variant-numeric:tabular-nums}#drift.on{opacity:1}#drift b{display:block;font-size:46px;line-height:.95;font-weight:800;color:var(--kuning)}#drift span{font-size:20px;font-weight:800;white-space:pre}
+#menu .aksi{position:sticky;bottom:-14px;margin:3px -14px -14px;padding:8px 14px 12px;background:#1b1210}
+.drift #toast{top:calc(172px + var(--a))}
+@media(orientation:portrait){#drift{top:calc(230px + var(--a))}.drift #toast{top:calc(310px + var(--a))}}
+@media(orientation:landscape) and (max-height:480px){#menu .aksi{grid-template-columns:1.5fr 1fr 1fr}#menu .utama{grid-column:auto;font-size:20px;padding:0 4px;white-space:nowrap}#menu .aksi button:not(.utama){font-size:15px;line-height:1.05;padding:0 4px}}

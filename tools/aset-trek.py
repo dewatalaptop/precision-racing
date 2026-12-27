@@ -8,8 +8,10 @@ def trek(nama,sky,tn,rm,ganti={}):
     # 4k -> 2k supaya ukuran sama dengan langkah asal
     b=b.replace('h,w,_=H.shape','H=H[:len(H)//2*2].reshape(len(H)//2,2,-1,2,3).mean((1,3)) if len(H)>2048 else H\nh,w,_=H.shape',1)
     for a,c in ganti.items(): assert a in b,a; b=b.replace(a,c)
-    exec(b,g); g['tex'](tn,'tanah',1024,76); g['tex'](rm,'rumput',1024,70)
+    exec(b,g); g['tex'](tn,'tanah',1024,76); rm and g['tex'](rm,'rumput',1024,70)
 import sys
+if 'drift' in sys.argv:   # jalan pegunungan: rumput memakai berkas milik hutan
+    trek('drift','sky_drift.hdr','asphalt_04',None,{"up=sh[0]":"sd[1]=.50;sd/=np.linalg.norm(sd)\nup=sh[0]"}); sys.exit()
 if 'daun' not in sys.argv:
     trek('savana','sky_savana.hdr','red_dirt_mud_01','withered_grass')
     # hutan: matahari tertutup dahan, jadi arahnya ditetapkan ke celah paling terang & kekuatannya disetel

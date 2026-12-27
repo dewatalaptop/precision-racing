@@ -3,7 +3,7 @@ import * as D from './dunia.js';
 import { modelCorak, corakBodi, CORAK, NT } from './mobil.js';
 import { bangunSirkuit, atlasSpanduk } from './sirkuit.js';
 import { VSIZE } from './bentuk.js';
-import { T as TR } from './trek.js';
+import { T as TR, DRIFT } from './trek.js';
 import { modelFlora, JAUH, TINGGI } from './flora.js';
 import { NTS } from './satwa.js';
 const { N, S, HALF } = D, v3 = a => `vec3(${a.map(q => q.toFixed(4)).join()})`, WR = TR.warna;
@@ -34,7 +34,7 @@ void main(){ int b=int(aM.y+.5)*3; vec3 p=lentur(aP,aM.y,aT.x); if(b>0&&b<15){ f
  Lp=aP; T=aT; C=aC; M=vec3(aM.x/255.,aM.yz); Q=uSM*vec4(P+normalize(Nn)*.004,1.); Sh=smoothstep(.25,.75,textureLod(uL,(P.xz+uSun.xz/uSun.y*(P.y-uB[1].w+.06)+${HALF}.)/${S}.,0.).b); gl_Position=uVP*vec4(P,1.); }`;
 const FS_MOBIL = UMUM + `
 in vec3 P,Nn,Lp; in vec2 T; in vec4 C; flat in vec3 M; in vec4 Q; in float Sh; out vec4 o;
-uniform sampler2D uK,uEnv,uTanah; uniform sampler2DShadow uS; uniform float uD; uniform vec4 uB[${NT * 3}];
+uniform sampler2D uK,uEnv,uTanah; uniform sampler2DShadow uS; uniform float uD,uRem; uniform vec4 uB[${NT * 3}];
 vec3 env(vec3 d,float l){ vec3 c=textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,acos(clamp(d.y,-1.,1.))*.3183099),l).rgb; return c*c*6.; }
 void main(){ vec3 V=normalize(uEye-P),n=normalize(Nn); if(dot(n,V)<0.) n=-n; float ro=C.a,me=M.x; vec3 al=C.rgb*C.rgb; bool body=M.z>.5&&M.z<1.5;
  if(body){ vec3 t=texture(uK,T).rgb; al=pow(t,vec3(2.2)); float mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b)); me=.35*smoothstep(.3,.5,mx)*(1.-smoothstep(.72,.85,mn)); ro=mix(ro,.2,me); }
@@ -42,13 +42,13 @@ void main(){ vec3 V=normalize(uEye-P),n=normalize(Nn); if(dot(n,V)<0.) n=-n; flo
  float ao=body?mix(.55,1.,smoothstep(-.03,.03,hl)):mix(.4,1.,smoothstep(-.045,.035,hl+n.y*.03));
  if(M.y>.5&&M.y<4.5) ao=.72+.28*n.y;
  // debu menempel: lebih tebal di bawah dan pada ban
- float dn=texture(uTanah,Lp.xz*3.1+Lp.y*2.3).g; float dk=clamp((dn*1.5+uD-1.05+smoothstep(.06,-.05,hl)*.45+(M.z>1.5?.22+uD*.3:0.)+max(0.,n.y)*.1*uD)*1.5,0.,.86)*(body?uD:min(1.,uD+.25));
+ float dn=texture(uTanah,Lp.xz*3.1+Lp.y*2.3).g; float dk=clamp((dn*1.5+uD-1.05+smoothstep(.06,-.05,hl)*.45+(M.z>1.5?.22+uD*.3:0.)+max(0.,n.y)*.1*uD)*1.5,0.,.86)*(body?uD:min(1.,uD+.25))${DRIFT ? '*0.' : ''};
  vec3 db=${v3(WR.debu)}*(.7+.6*dn); al=mix(al,db,dk); ro=mix(ro,.95,dk); me*=1.-dk;
  vec3 q=Q.xyz*.5+.5; float s=texture(uS,vec3(q.xy,q.z-.0009)); if(abs(Q.x)>1.||abs(Q.y)>1.) s=1.; s*=Sh;
  float nl=max(dot(n,uSun),0.),nv=max(dot(n,V),.03); if(M.y>21.5){ nl=max(nl,.55); ao=1.; } vec3 F0=mix(vec3(.045),al,me); al*=1.-me;
  float a=ro*ro; vec3 h=normalize(V+uSun); float nh=max(dot(n,h),0.),vh=max(dot(V,h),0.),d=nh*nh*(a*a-1.)+1.; float D=a*a/(d*d+1e-6)*.25/mix(nl*nv+.02,1.,a)*.32; vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
  vec3 r=reflect(-V,n); vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.); vec3 e=env(r,ro*6.5); e*=1.25*mix(.45,1.,ao)*mix(1.,.55,(1.-s)*step(r.y,0.));
- vec3 c=al*(uSunE*nl*s+irr(n)*ao)+uSunE*nl*s*F*min(D,14.)+e*Fe*mix(1.,ao,.6);
+ vec3 c=al*(uSunE*nl*s+irr(n)*ao)+uSunE*nl*s*F*min(D,14.)+e*Fe*mix(1.,ao,.6);${DRIFT ? ' if(M.z>2.5) c+=C.rgb*C.rgb*(M.z<3.5?1.1:.25+uRem*2.6);' : ''}
  o=vec4(TM(c),1.); }`;
 const VS_BENDA = UMUM + `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT; layout(location=3) in vec4 aC; layout(location=4) in vec3 aM;
@@ -75,7 +75,7 @@ const VS_TANAH = UMUM + `
 layout(location=0) in vec3 aG; uniform vec3 uC; uniform highp sampler2D uH; uniform mat4 uVP,uSM; out vec3 P; out vec4 Q;
 void main(){ vec2 g=uC.xy+aG.xy; ivec2 t=ivec2(clamp(g,0.,${N - 1}.)); P=vec3(g.x*${S / N}-${HALF}.,texelFetch(uH,t,0).r-aG.z*uC.z,g.y*${S / N}-${HALF}.); Q=uSM*vec4(P,1.); gl_Position=uVP*vec4(P,1.); }`;
 const FS_TANAH = UMUM + `
-in vec3 P; in vec4 Q; out vec4 o; uniform sampler2D uL,uM,uTanah,uTanahN,uRumput,uRumputN; uniform sampler2DShadow uS; uniform vec4 uMb[4]; uniform float uHalus,uZ;
+in vec3 P; in vec4 Q; out vec4 o; uniform sampler2D uL,uM,uTanah,uTanahN,uRumput,uRumputN${DRIFT ? ',uJ' : ''}; uniform sampler2DShadow uS; uniform vec4 uMb[4]; uniform float uHalus,uZ;
 void main(){ vec3 E=uEye-P; float jr=length(E); vec3 V=E/jr; float kb=kabut(P); vec2 g=(P.xz+${HALF}.)/${S}.; vec4 L=texture(uL,g),m=texture(uM,g+.5/${N}.);
  vec2 u=P.xz*.62; mat2 R=mat2(.8,.6,-.6,.8);
  vec3 t1=texture(uTanah,u).rgb,t2=texture(uTanah,R*P.xz*.17).rgb,tn=texture(uTanahN,u).rgb,r1=texture(uRumput,R*P.xz*.45).rgb;
@@ -88,8 +88,12 @@ void main(){ vec3 E=uEye-P; float jr=length(E); vec3 V=E/jr; float kb=kabut(P); 
  vec3 tc=mix(t1,t1*.35+t2*.65,.35+.35*far)*${v3(WR.tanah)}; tc*=mix(.8,1.18,m.a);
  vec3 rc=(r1*.5+r2*.5); float lum=dot(rc,vec3(.3,.6,.1)); rc=mix(vec3(lum),rc,${WR.pekat.toFixed(2)})*${v3(WR.rumput)}*mix(vec3(1.),vec3(1.22,1.02,.95),smoothstep(.35,.8,m.a))*1.02;
  float hb=m.r+(tn.b-rn.b)*.55*(1.-abs(m.r*2.-1.)); float w=smoothstep(.4,.6,hb);
- // jalur padat yang licin oleh ban
- float gr=m.g*(.75+.5*t2.r); tc=mix(tc,tc*vec3(.6,.57,.55),gr*.8); tc=mix(tc,tc*1.16,m.b*.8);
+${DRIFT ? ` // aspal: tepi tegas, garis cat, kerb merah-putih di sisi dalam tikungan
+ vec2 jl=texture(uJ,g+.5/${N}.).rg; float l=abs(jl.x),fl=fwidth(jl.x)*.75+.002,nb=t1.r+tn.b*.5; w=max(1.-smoothstep(${(D.HW + .22).toFixed(2)},${(D.HW + .26).toFixed(2)}+fl,l+(rn.b-.5)*.10),step(.5,m.r)*0.);
+ float aus=smoothstep(.25,.75,nb*.8+t2.g*.5),ct=max(1.-smoothstep(.022,.022+fl,abs(l-${(D.HW - .16).toFixed(2)})),(1.-smoothstep(.020,.020+fl,abs(jl.x)))*smoothstep(-.25,.25,jl.y)); tc=mix(tc,vec3(.62,.61,.57),ct*mix(.55,.92,aus));
+ float kb2=smoothstep(.45,.55,m.b)*smoothstep(${(D.HW - .03).toFixed(2)}-fl,${(D.HW - .03).toFixed(2)},l)*(1.-smoothstep(${(D.HW + .17).toFixed(2)},${(D.HW + .17).toFixed(2)}+fl,l)); tc=mix(tc,mix(vec3(.50,.035,.03),vec3(.66,.65,.62),smoothstep(-.12,.12,jl.y))*(.7+.4*aus),kb2);
+` : ''} // jalur padat yang licin oleh ban
+ float gr=m.g*(.75+.5*t2.r); tc=mix(tc,tc*vec3(.6,.57,.55),gr*.8); tc=mix(tc,tc*1.16,m.b*${DRIFT ? '0.' : '.8'});
  vec3 c=mix(rc,tc,w); vec2 d=mix(rn.xy*2.-1.,(tn.xy*2.-1.)*mix(1.25,.45,m.g),w)*(1.-.75*far); vec3 mn=vec3(L.r*2.-1.,0,L.g*2.-1.); mn.y=sqrt(max(.05,1.-dot(mn,mn)));
  vec3 n=normalize(mn+vec3(d.x,0,-d.y)*uHalus); float ao=L.a*(.72+.28*mix(rn.b,tn.b,w));
  vec3 q=Q.xyz*.5+.5; float s=1.; if(abs(Q.x)<1.&&abs(Q.y)<1.){ float e=.0011; q.z-=.0007; 
@@ -159,7 +163,7 @@ precision highp float; layout(location=0) in vec3 aP; ${mobil ? `layout(location
 const FS_KOSONG = `#version 300 es
 precision mediump float; out vec4 o; void main(){ o=vec4(1.); }`;
 const VS_JEJAK = UMUM + `layout(location=0) in vec3 aP; layout(location=1) in vec3 aU; uniform mat4 uVP; uniform sampler2D uL; out vec3 T; out float Sh; void main(){ T=aU; Sh=textureLod(uL,(aP.xz+${HALF}.)/${S}.,0.).b; vec4 p=uVP*vec4(aP,1.); p.z-=.00012*p.w; gl_Position=p; }`;
-const FS_JEJAK = UMUM + `in vec3 T; in float Sh; out vec4 o; void main(){ float v=T.y/.024,w=fwidth(v),x=abs(T.x); float b=smoothstep(.2,.45,abs(fract(v+x*.9)-.5)); b=mix(b,.55,clamp(w*1.5-.2,0.,1.)); float a=T.z*smoothstep(1.,.8,x)*(.35+.65*b); vec3 c=TM(vec3(.105,.066,.04)*(uSunE*.45*Sh+.35)); o=vec4(c,a); }`;
+const FS_JEJAK = UMUM + `in vec3 T; in float Sh; out vec4 o; void main(){ float v=T.y/.024,w=fwidth(v),x=abs(T.x); float b=${DRIFT ? '1.' : 'smoothstep(.2,.45,abs(fract(v+x*.9)-.5))'}; b=mix(b,.55,clamp(w*1.5-.2,0.,1.)*${DRIFT ? '0.' : '1.'}); float a=T.z*smoothstep(1.,.8,x)*(.35+.65*b); vec3 c=TM(${DRIFT ? 'vec3(.010,.010,.011)' : 'vec3(.105,.066,.04)'}*(uSunE*.45*Sh+.35)); o=vec4(c,a); }`;
 const VS_DEBU = UMUM + `layout(location=0) in vec4 aI; layout(location=1) in vec4 aJ; uniform mat4 uVP; uniform vec3 uRt,uUp; uniform sampler2D uL; out vec2 T; out vec4 K;
 void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; float a=aJ.x,s=sin(a),k=cos(a); vec2 r=vec2(c.x*k-c.y*s,c.x*s+c.y*k); vec3 P=aI.xyz+(uRt*r.x+uUp*r.y)*aI.w; T=vec2((c.x*.5+.5+aJ.z)/4.,c.y*.5+.5); float sh=textureLod(uL,(aI.xz+${HALF}.)/${S}.,0.).b; vec3 V=normalize(uEye-P); float tl=pow(max(dot(-V,uSun),0.),4.); vec3 al=mix(${v3(WR.bubuk)},${v3(WR.bubuk)}*.36,step(2.5,aJ.z))*aJ.w; K=vec4(TM(al*(uSunE*(.42+tl*.9)*mix(.3,1.,sh)+irr(vec3(0,1,0)))),aJ.y); gl_Position=uVP*vec4(P,1.); }`;
 const FS_DEBU = `#version 300 es
@@ -173,7 +177,7 @@ export async function buatPerender(canvas, muat, tahap = () => { }, kawanan = nu
   const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); p[t] = h; } gl.linkProgram(p); return p; };
   const daftar = { mobil: [VS_MOBIL, FS_MOBIL], benda: [VS_BENDA, FS_BENDA], tanah: [VS_TANAH, FS_TANAH], tanahR: [VS_TANAH, FS_TANAH.replace('precision highp float;', '#define RINGAN\nprecision highp float;')], rumput: [VS_RUMPUT, FS_RUMPUT], langit: [VS_PENUH, FS_LANGIT], panggang: [VS_PENUH, FS_PANGGANG], bMobil: [VS_BAYANG(1), FS_KOSONG], bBenda: [VS_BAYANG(0), FS_KOSONG], bTanah: [VS_TANAH, FS_KOSONG], jejak: [VS_JEJAK, FS_JEJAK], debu: [VS_DEBU, FS_DEBU], ...(TR.flora.length ? { flora: [VS_FLORA(), FS_FLORA], bFlora: [VS_FLORA(), FS_BFLORA] } : {}), ...(TR.satwa.length ? { satwa: [VS_SATWA(0), FS_SATWA], bSatwa: [VS_SATWA(1), FS_BSATWA] } : {}) }, PR = {};
   for (const k in daftar) PR[k] = prog(...daftar[k]); await jeda();
-  const UNIT = { uSky: 0, uEnv: 1, uTanah: 2, uTanahN: 3, uRumput: 4, uRumputN: 5, uBatu: 6, uL: 7, uM: 8, uS: 9, uSS: 10, uK: 11, uH: 12, uA: 13, uP: 14, uDaun: 15, uKulit: 16 };
+  const UNIT = { uSky: 0, uEnv: 1, uTanah: 2, uTanahN: 3, uRumput: 4, uRumputN: 5, uBatu: 6, uL: 7, uM: 8, uS: 9, uSS: 10, uK: 11, uH: 12, uA: 13, uP: 14, uDaun: 15, uKulit: 16, uJ: 17 };
   tahap(.55); await jeda();
   // --- tekstur
   const pasang = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
@@ -185,13 +189,15 @@ export async function buatPerender(canvas, muat, tahap = () => { }, kawanan = nu
   { // peta bahan: r tanah/rumput, g jalur licin, b tanah gembur, a variasi
     const d = new Uint8Array(N * N * 4), G = D.garis, gd = new Float32Array(N * N).fill(9); for (let i = 0; i < G.n; i++) for (let q = 0; q < 8; q++) { const j = (i + 1) % G.n, t = q / 8, x = G.x[i] + (G.x[j] - G.x[i]) * t, z = G.z[i] + (G.z[j] - G.z[i]) * t, ci = Math.round((x + HALF) * N / S), cj = Math.round((z + HALF) * N / S); for (let b = -9; b <= 9; b++) for (let a = -9; a <= 9; a++) { const o = (cj + b) * N + ci + a, e = Math.hypot((ci + a) * S / N - HALF - x, (cj + b) * S / N - HALF - z); if (e < gd[o]) gd[o] = e; } }
     const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-    const r1 = new Float64Array(N), r2 = new Float64Array(N), r3 = new Float64Array(N), dl = S / N; for (let j = 0; j < N; j++) { const z = j * S / N - HALF; D.barisDerau(r1, -HALF * .35 + 40, dl * .35, z * .35); D.barisDerau(r2, -HALF * 1.7, dl * 1.7, z * 1.7 + 9); D.barisDerau(r3, -HALF * .12 + 5, dl * .12, z * .12); for (let i = 0; i < N; i++) { const o = j * N + i, x = i * S / N - HALF, l = Math.abs(D.lat[o]), n1 = r1[i], n2 = r2[i], e = l + (n1 - .5) * 1.5 + (n2 - .5) * .8; const pit = ss(5.5, 3.5, Math.hypot(x * .8, z - 31) + (n2 - .5) * 2); d[o * 4] = 255 * Math.max(ss(D.HW + 1.35, D.HW + .35, e), ss(.74, .84, n1) * .62, pit * .9); d[o * 4 + 1] = 255 * ss(.85, .15, gd[o] + (n2 - .5) * .3) * ss(D.HW + .1, D.HW - .4, l); d[o * 4 + 2] = 255 * ss(1.2, 2, l + (n2 - .5) * .6) * ss(3.2, 2.2, l); d[o * 4 + 3] = 255 * (r3[i] * .6 + n1 * .4); } }
+    const r1 = new Float64Array(N), r2 = new Float64Array(N), r3 = new Float64Array(N), dl = S / N; for (let j = 0; j < N; j++) { const z = j * S / N - HALF; D.barisDerau(r1, -HALF * .35 + 40, dl * .35, z * .35); D.barisDerau(r2, -HALF * 1.7, dl * 1.7, z * 1.7 + 9); D.barisDerau(r3, -HALF * .12 + 5, dl * .12, z * .12); for (let i = 0; i < N; i++) { const o = j * N + i, x = i * S / N - HALF, l = Math.abs(D.lat[o]), n1 = r1[i], n2 = r2[i], e = l + (n1 - .5) * 1.5 + (n2 - .5) * .8; const pit = ss(5.5, 3.5, Math.hypot(x * .8, z - 31) + (n2 - .5) * 2); d[o * 4] = 255 * Math.max(ss(D.HW + 1.35, D.HW + .35, e), ss(.74, .84, n1) * .62, pit * .9); d[o * 4 + 1] = 255 * ss(.85, .15, gd[o] + (n2 - .5) * .3) * ss(D.HW + .1, D.HW - .4, l); d[o * 4 + 2] = 255 * ss(1.2, 2, l + (n2 - .5) * .6) * ss(3.2, 2.2, l); if (DRIFT) { const q = D.kerb[o]; d[o * 4] = 0; d[o * 4 + 2] = q ? 255 : 0; } d[o * 4 + 3] = 255 * (r3[i] * .6 + n1 * .4); } }
     const t = gl.createTexture(); pasang(UNIT.uM, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+  if (DRIFT) { // letak melintang & fase garis putus-putus, disaring halus supaya cat jalan tajam
+    const d = new Float32Array(N * N * 2), Jl = D.jalur, np = Math.round(Jl.L / 1.6) * 2 * Math.PI / Jl.L; for (let i = 0; i < N * N; i++) { d[i * 2] = Math.min(20, Math.max(-20, D.lat[i])); if (d[i * 2] > -4 && d[i * 2] < 4) d[i * 2 + 1] = Math.cos(D.sepanjang[i] * np); } const t = gl.createTexture(); pasang(UNIT.uJ, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, N, N, 0, gl.RG, gl.FLOAT, d); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); }
   tahap(.75); await jeda();
   { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'), im = g.createImageData(512, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 512; x++) { const t = x >> 7, u = (x % 128) / 64 - 1, v = y / 64 - 1, r = Math.hypot(u, v); let n = 0, a = .5; for (let o = 0; o < 4; o++) { const f = 3 * 2 ** o; n += D.noise(u * f + t * 31 + 50, v * f + 50) * a; a *= .5; } const k = t === 3 ? (Math.max(Math.abs(u) + Math.abs(v) * .4, Math.abs(v) + Math.abs(u) * .3) < .7 ? 1 : 0) : Math.max(0, 1 - r) ** .8 * Math.max(0, Math.min(1, n * 2.6 - .55 - r * .4)); im.data[(y * 512 + x) * 4] = k * 255; im.data[(y * 512 + x) * 4 + 3] = 255; } g.putImageData(im, 0, 0); tex(UNIT.uP, c, { clampS: 1, clampT: 1 }); }
   // --- geometri
   const kirim = m => { const a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); const A = (l, n, t, z, o) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, z, VSIZE, o); }; A(0, 3, gl.FLOAT, false, 0); A(1, 3, gl.BYTE, true, 12); A(2, 2, gl.UNSIGNED_SHORT, true, 16); A(3, 4, gl.UNSIGNED_BYTE, true, 20); A(4, 3, gl.UNSIGNED_BYTE, false, 24); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW); return { a, n: m.n, t: m.i.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, b: m.i.BYTES_PER_ELEMENT, grup: m.grup }; };
-  const mesh = CORAK.map(k => [kirim(modelCorak(k, 0)), kirim(modelCorak(k, 1))]), corak = CORAK.map(k => tex(UNIT.uK, corakBodi(k, 1024), { mip: 4, clampS: 1, clampT: 1 })); tahap(.85); await jeda();
+  const MD = DRIFT ? await import('./drift.js') : null; await MD?.siap(); const mesh = CORAK.map(k => MD ? [kirim(MD.model(k, 0)), kirim(MD.model(k, 1))] : [kirim(modelCorak(k, 0)), kirim(modelCorak(k, 1))]), corak = CORAK.map(k => tex(UNIT.uK, MD ? MD.kulit(k) : corakBodi(k, 1024), { mip: 4, clampS: 1, clampT: 1 })); tahap(.85); await jeda();
   const sirkuit = kirim(bangunSirkuit());
   // petak tanah 8 m: kisi 65x65 + rok penutup celah, 4 tingkat rincian
   const CH = 64, nCh = N / CH, tan = (() => { const v = []; for (let j = 0; j <= CH; j++) for (let i = 0; i <= CH; i++) v.push(i, j, 0); const rok = {}, tepi = (i, j) => { const k = i + ',' + j; if (!(k in rok)) { rok[k] = v.length / 3; v.push(i, j, 1); } return rok[k]; }; const lod = [1, 2, 4, 8].map(s => { const x = [], id = (i, j) => j * (CH + 1) + i; for (let j = 0; j < CH; j += s) for (let i = 0; i < CH; i += s) x.push(id(i, j), id(i, j + s), id(i + s, j + s), id(i, j), id(i + s, j + s), id(i + s, j)); for (let q = 0; q < CH; q += s) for (const [a, b] of [[[q, 0], [q + s, 0]], [[q + s, CH], [q, CH]], [[0, q + s], [0, q]], [[CH, q], [CH, q + s]]]) x.push(id(...a), id(...b), tepi(...b), id(...a), tepi(...b), tepi(...a)); return x; });
@@ -242,7 +248,7 @@ export async function buatPerender(canvas, muat, tahap = () => { }, kawanan = nu
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT | (sat ? gl.STENCIL_BUFFER_BIT : 0));
       const mb = new Float32Array(16); mobil.slice(0, 4).forEach((m, i) => { const l = Math.hypot(m.R[2], m.R[8]) || 1, hh = Math.max(0, 1 - Math.max(0, m.p[1] - D.tinggiDi(m.p[0], m.p[2]) - .09) * 4); if (hh > .3) mb.set([m.p[0], m.p[2], m.R[2] / l, m.R[8] / l], i * 4); });
       const siap = k => { const u = pakai(k); gl.uniformMatrix4fv(u.uVP, false, VP); if (u.uEye) gl.uniform3fv(u.uEye, kam.e); if (u.uSM) gl.uniformMatrix4fv(u.uSM, false, SM); if (u.uSB) gl.uniformMatrix4fv(u.uSB, false, SB); if (u.uMb) gl.uniform4fv(u.uMb, mb); if (u.uW) gl.uniform1f(u.uW, waktu); return u; };
-      u = siap('mobil'); for (const m of mobil) { if (!m.tampak || m.sembunyi) continue; pasang(UNIT.uK, corak[m.corak]); gl.uniform4fv(u.uB, m.T); gl.uniform4fv(u.uAnt, m.ant || NOL); gl.uniform1fv(u.uMekar, m.mekar); gl.uniform1f(u.uD, m.debu); const g = mesh[m.corak][m.lod]; gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, g.t, 0); dc++; tri += g.n / 3; }
+      u = siap('mobil'); for (const m of mobil) { if (!m.tampak || m.sembunyi) continue; pasang(UNIT.uK, corak[m.corak]); gl.uniform4fv(u.uB, m.T); gl.uniform4fv(u.uAnt, m.ant || NOL); gl.uniform1fv(u.uMekar, m.mekar); gl.uniform1f(u.uD, m.debu); if (u.uRem) gl.uniform1f(u.uRem, m.gas < 0 ? 1 : 0); const g = mesh[m.corak][m.lod]; gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, g.t, 0); dc++; tri += g.n / 3; }
       u = siap('benda'); gl.bindVertexArray(sirkuit.a); for (const g of sirkuit.grup) if (tampak(g.c, g.r)) { gl.drawElements(gl.TRIANGLES, g.n, sirkuit.t, g.a * sirkuit.b); dc++; tri += g.n / 3; }
       if (sat) { u = siap('satwa'); for (const e of kawanan.ekor) { const h = e.m.H * e.s, c = [e.x, e.y + h * .8, e.z], d = jrk(c); e.tampak = tampak(c, h * 1.3) && d < 78; e.jr = d; if (!e.tampak) continue; const g = sat[e.jenis][d * kz > h * (R.kualitas.ringan ? 7 : 11) * (e.m.pola === 1 ? 1.5 : 1) ? 1 : 0]; gl.uniform4fv(u.uB, e.B); gl.uniform1f(u.uSk, e.m.sk); gl.uniform1f(u.uPola, e.m.pola); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0); dc++; tri += g.n / 3; } }
       if (flo) { const kj = (R.kualitas.ringan ? .72 : 1) / Math.max(.35, kz), sx = fok[0] - kam.e[0], sy = fok[1] - kam.e[1], sz = fok[2] - kam.e[2], ss = sx * sx + sy * sy + sz * sz, pohon = { rimba: 1, akasia: 1 }; R.triF = 0; for (const t in flo) { const g = flo[t]; g[0].k = g[1].k = 0; const [d0, d1] = JAUH[t], [ty, tr, tt] = TINGGI[t], b = !!pohon[t]; for (const f of g.l) { const dx = f.x - kam.e[0], dz = f.z - kam.e[2], c = [f.x, f.y + ty * f.s, f.z], d = Math.hypot(dx, dz); if (d > (b ? d1 : d1 * kj) || !tampak(c, tr * f.s)) continue;
@@ -268,7 +274,7 @@ export function tulang(m, T) {
   const l = [R[0], R[3], R[6]], u = [R[1], R[4], R[7]], f = [R[2], R[5], R[8]], W = (x, y, z) => [p[0] + l[0] * x + u[0] * y + f[0] * z, p[1] + l[1] * x + u[1] * y + f[1] * z, p[2] + l[2] * x + u[2] * y + f[2] * z], ad = (a, b, s, t) => [a[0] * s + b[0] * t, a[1] * s + b[1] * t, a[2] * s + b[2] * t];
   set(0, l, u, f, p); set(21, l, u, f, p); set(22, l, u, f, p);
   m.roda.forEach((r, i) => {
-    const cy = SP.yTop - r.pL, cx = r.sx * (SP.tx - Math.abs(cy + .012) * .06), cz = r.sz * SP.tz, C = W(cx, cy, cz), cam = (cy + .008) * .9 * r.sx, cs = Math.cos(cam), sn = Math.sin(cam), l1 = ad(l, u, cs, -sn), u1 = ad(l, u, sn, cs), a = r.st, X = ad(l1, f, Math.cos(a), -Math.sin(a)), Z = ad(l1, f, Math.sin(a), Math.cos(a));
+    const cy = SP.yTop - r.pL, cx = r.sx * ((m.tx || SP.tx) - Math.abs(cy + .012) * .06), cz = r.sz * SP.tz, C = W(cx, cy, cz), cam = DRIFT ? -r.sx * (r.sz > 0 ? .10 : .05) : (cy + .008) * .9 * r.sx, cs = Math.cos(cam), sn = Math.sin(cam), l1 = ad(l, u, cs, -sn), u1 = ad(l, u, sn, cs), a = r.st, X = ad(l1, f, Math.cos(a), -Math.sin(a)), Z = ad(l1, f, Math.sin(a), Math.cos(a));
     set(5 + i, X, u1, Z, C); const c = Math.cos(r.a), s = Math.sin(r.a); set(1 + i, X, ad(u1, Z, c, s), ad(u1, Z, -s, c), C);
     // porok dimodelkan untuk sisi kiri & kanan lewat tanda di mesh
     const arah = (A, B, up) => { let d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]]; const n = Math.hypot(...d); d = d.map(q => q / n); let x = [up[1] * d[2] - up[2] * d[1], up[2] * d[0] - up[0] * d[2], up[0] * d[1] - up[1] * d[0]]; const xl = Math.hypot(...x); x = x.map(q => q / xl); return [x, [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]], d, n]; };

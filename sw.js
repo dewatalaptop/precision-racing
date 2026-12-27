@@ -1,6 +1,6 @@
 // Rilis kode: naikkan V dan samakan dengan VERSI di js/main.js. Bila isi folder assets/ berubah, naikkan juga A.
 // Kode diambil 'no-cache' karena GitHub Pages memberi max-age 10 menit; aset disimpan terpisah supaya tidak diunduh ulang tiap rilis.
-const V = 'laterit-11', A = 'laterit-aset-1', F = ['./', 'index.html', 'gaya.css', 'manifest.webmanifest', ...['main', 'dunia', 'fisika', 'lawan', 'bentuk', 'mobil', 'sirkuit', 'gl', 'suara', 'tombol', 'trek', 'flora', 'satwa'].map(f => `js/${f}.js`)];
+const V = 'laterit-12', A = 'laterit-aset-1', F = ['./', 'index.html', 'gaya.css', 'manifest.webmanifest', ...['main', 'dunia', 'fisika', 'lawan', 'bentuk', 'mobil', 'sirkuit', 'gl', 'suara', 'tombol', 'trek', 'flora', 'satwa', 'drift'].map(f => `js/${f}.js`)];
 const FA = [...['cahaya.json', 'langit.webp', 'env.webp', 'tanah.webp', 'tanah_n.jpg', 'rumput.webp', 'rumput_n.jpg', 'batu.webp', 'huruf/saira-600.woff2', 'huruf/saira-800.woff2'].map(f => 'assets/' + f), 'ikon/192.png'], aset = u => /\/(assets|ikon)\//.test(u);
 let lama = false;
 addEventListener('install', e => { skipWaiting(); e.waitUntil(Promise.all([caches.open(V).then(c => c.addAll(F.map(f => new Request(f, { cache: 'no-cache' })))), caches.open(A).then(c => Promise.all(FA.map(async f => { if (await c.match(f)) return; const r = await caches.match(f) || await fetch(f); if (!r.ok) throw new Error(f); await c.put(f, r); })))])); });

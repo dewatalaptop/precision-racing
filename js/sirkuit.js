@@ -25,6 +25,10 @@ export function bangunSirkuit() {
     M.X = null;
   }
   if (T.kubangan) { potong(); const [x, z, q] = T.kubangan; M.set({ kind: 12, rough: .05, metal: 0, col: [1, 1, 1] }); const o = M.v([x, AIR_Y, z], [0, 1, 0]); for (let i = 0; i <= 36; i++) { const a = i / 36 * 6.2831853; M.v([x + Math.cos(a) * (q + 3), AIR_Y, z + Math.sin(a) * (q + 3)], [0, 1, 0]); if (i) M.i.push(o, o + i + 1, o + i); } }
+  // pembatas jalan gunung: rel baja bergelombang di kedua sisi, dengan tiang dan mata kucing
+  if (T.pembatas) for (const s of [1, -1]) { const st = 3, m = Math.floor(J.n / st), pf = [[0, .040], [.010, .048], [-.004, .060], [.010, .072], [0, .080]], T1 = (q, d, y) => { const k = (q * st) % J.n, a = J.yaw[k], o = s * (T.pembatas + d), x = J.x[k] + Math.cos(a) * o, z = J.z[k] - Math.sin(a) * o; return [x, H(x, z) + y, z]; };
+    for (let b = 0; b < m; b += 10) { potong(); const e = Math.min(m, b + 10), n = e - b; M.set({ kind: 0, rough: .38, metal: .55, col: hex('#d3d7da') }); M.grid(n, 4, (u, w) => { const f = u * n, i = Math.min(n - 1, Math.floor(f)), t = f - i, wj = w * 4, j = Math.min(3, Math.floor(wj)), v = wj - j, d = pf[j][0] + (pf[j + 1][0] - pf[j][0]) * v, y = pf[j][1] + (pf[j + 1][1] - pf[j][1]) * v, P = T1(b + i, -d, y), Q = T1(b + i + 1, -d, y); return P.map((p, k) => p + (Q[k] - p) * t); });
+      for (let q = b; q < e; q += 2) { const p = T1(q, .022, 0); M.set({ rough: .5, metal: .4, col: hex('#a4a9ad') }); M.cyl([p[0], p[1] - .02, p[2]], [p[0], p[1] + .086, p[2]], .011, .011, 5); if (q % 4 === 0) { M.set({ metal: 0, rough: .2, col: hex('#ff8a12') }); const c = T1(q, .010, .092); M.box(c, [.018, .018, .018]); } } } }
   const PS = [0, 0];
   // pagar keliling: tiang kayu, papan, spanduk
   const sisi = [[PAGAR.x0, PAGAR.z0, PAGAR.x1, PAGAR.z0], [PAGAR.x1, PAGAR.z0, PAGAR.x1, PAGAR.z1], [PAGAR.x1, PAGAR.z1, PAGAR.x0, PAGAR.z1], [PAGAR.x0, PAGAR.z1, PAGAR.x0, PAGAR.z0]]; let nb = 0;
