@@ -2,7 +2,8 @@
 import { Mesh, hex } from './bentuk.js';
 import { SPEK as S } from './fisika.js';
 // tulang: 0 sasis/bodi, 1-4 roda, 5-8 porok+gardan, 9-12 lengan, 13-16 tabung peredam, 17-20 per + batang
-export const NT = 21;
+// 21 antena (lentur), 22 bendera (lentur + berkibar)
+export const NT = 23, ANT = { x: .047, y: .088, z: -.098, p: .225 };
 const ST = [ // z | bawah w,y | bibir spatbor w,y | bahu/lembah w,y | tepi atap/tonjolan kap w,y | y tengah
   [.212, .046, -.014, .054, -.002, .05, .008, .034, .013, .015], [.206, .058, -.016, .068, .008, .062, .020, .038, .025, .027], [.192, .064, -.009, .079, .026, .069, .034, .041, .037, .040],
   [.168, .064, .008, .085, .047, .071, .043, .043, .048, .0525], [.13, .065, .015, .089, .0565, .073, .049, .045, .0555, .0605], [.102, .072, .009, .097, .054, .075, .051, .047, .060, .0645], [.088, .088, -.012, .101, .046, .078, .052, .05, .0615, .066],
@@ -20,7 +21,7 @@ export function kulit(u, v, angkat = 0) {               // u 0 (belakang)..1 (de
   if (angkat) { const l = Math.hypot(p[0], (p[1] - .01) * 1.6, (z > .15 ? (z - .15) * 2.5 : 0)) || 1; p[0] += p[0] / l * angkat; p[1] += (p[1] - .01) * 1.6 / l * angkat; p[2] += (z > .15 ? (z - .15) * 2.5 : z < -.18 ? -.05 : 0) / l * angkat; } return p;
 }
 const HITAM = hex('#1a1b1d'), KARET = hex('#1e1d1c'), LOGAM = hex('#c9ccd0'), ABU = hex('#6e7278');
-export function modelMobil(aksen = '#1f6fff', lod = 0, aksenB) {
+export function modelMobil(aksen = '#1f6fff', lod = 0, aksenB, bendera = '#ff5a12') {
   const M = new Mesh(); M.lod = lod; const AK = hex(aksen), U = z => (z - ZB) / (ZA - ZB);
   // --- bodi lexan
   M.set({ bone: 0, kind: 1, rough: .1, metal: 0, col: [1, 1, 1] }); { const NU = lod ? 30 : 60, vs = []; for (let k = 0; k < 6; k++) { const n = (lod ? [1, 1, 1, 1, 1, 2] : [2, 3, 1, 3, 1, 4])[k]; for (let j = 0; j < n; j++) vs.push(PV[k] + (PV[k + 1] - PV[k]) * j / n); } vs.push(1); const full = [...vs.map(q => q / 2), ...vs.slice(0, -1).reverse().map(q => 1 - q / 2)], st = M.nv; M.grid(NU, full.length - 1, (u, w) => { const t = w * (full.length - 1), i = Math.min(full.length - 2, Math.floor(t)); return kulit(u, full[i] + (full[i + 1] - full[i]) * (t - i)); });
@@ -35,6 +36,9 @@ export function modelMobil(aksen = '#1f6fff', lod = 0, aksenB) {
   bilah(-.168, -.186, wy, wy + .003, 0); bilah(-.19, -.214, wy + .003, wy + .010, 1); bilah(-.218, -.234, wy + .011, wy + .021, 0);
   M.set({ kind: 0, col: HITAM, rough: .38 }); for (const x of [-.0885, -.031, .031, .0885]) { const o = [[-.16, wy + .003], [-.162, wy - .006], [-.196, wy - .010], [-.238, wy + .010], [-.24, wy + .026], [-.2, wy + .013]]; for (const e of [-.001, .001]) { const b = M.nv; for (const [z, y] of o) M.v([x + e, y, z], [Math.sign(e), 0, 0]); for (let i = 1; i < 5; i++) M.i.push(b, b + i, b + i + 1); } for (let i = 0; i < 6; i++) { const [a, y] = o[i], [c, d] = o[(i + 1) % 6]; M.quad([x - .001, y, a], [x + .001, y, a], [x + .001, d, c], [x - .001, d, c]); } }
   for (const s of [1, -1]) M.cyl([s * .031, .06, -.186], [s * .031, wy - .004, -.196], .004, .0035, 6);
+  // antena: dudukan, tabung lentur, tutup, dan bendera segitiga
+  { const { x, y, z, p } = ANT, n = lod ? 4 : 9; M.set({ bone: 0, kind: 0, col: HITAM, rough: .45, metal: 0 }); M.cyl([x, y - .012, z], [x, y + .012, z], .0062, .0042, 8); M.set({ bone: 21, col: hex('#e9ebee'), rough: .3 }); for (let i = 0; i < n; i++) M.cyl([x, y + p * i / n, z], [x, y + p * (i + 1) / n, z], .0021, .0021, lod ? 4 : 6, i === n - 1); M.set({ col: hex('#d3121c') }); M.cyl([x, y + p - .003, z], [x, y + p + .007, z], .0042, .0036, 7);
+    const fl = (u0, u1, col) => { M.set({ bone: 22, col, rough: .7 }); const st = M.nv, a = lod ? 3 : 7; M.grid(a, 2, (u, w) => { const t = u0 + (u1 - u0) * u; return [x, y + p - .008 - (w * (1 - t) + t * .5) * .078, z - .002 - t * .125]; }); for (let i = st; i < M.nv; i++) M.t[i * 2] = u0 + (u1 - u0) * M.t[i * 2]; }; fl(0, .2, hex('#ffffff')); fl(.2, 1, hex(bendera)); }
   // --- sasis
   M.set({ rough: .55, col: HITAM }); M.box([0, -.03, 0], [.1, .006, .33]); M.box([.052, -.02, 0], [.006, .022, .25]); M.box([-.052, -.02, 0], [.006, .022, .25]);
   // bemper depan: pelat abu-abu berlubang + pipa
@@ -72,8 +76,8 @@ function roda(M, bone, s, AK, depan, cincin) {
 }
 // ---- corak bodi digambar di kanvas: x = u (kiri belakang, kanan depan), y = v
 export const CORAK = [
-  { nama: 'Surya Purnama', surya: 1, a: '#e2f200', b: '#0a2fa8', c: '#ffffff', t: '#0a2fa8', ak: '#e2f200', velg: '#dcec00' },
-  { nama: 'Perak Malam', a: '#8f9299', b: '#0d0e11', c: '#e8eaee', t: '#d3121c', ak: '#9aa0a8' }, { nama: 'Biru Samudra', a: '#0f62e0', b: '#0b0f18', c: '#a9e4ff', t: '#ff6a13', ak: '#1f7bff' },
+  { nama: 'Surya Purnama', surya: 1, bendera: '#ff5a12', a: '#e2f200', b: '#0a2fa8', c: '#ffffff', t: '#0a2fa8', ak: '#e2f200', velg: '#dcec00' },
+  { nama: 'Perak Malam', bendera: '#e01a22', a: '#8f9299', b: '#0d0e11', c: '#e8eaee', t: '#d3121c', ak: '#9aa0a8' }, { nama: 'Biru Samudra', a: '#0f62e0', b: '#0b0f18', c: '#a9e4ff', t: '#ff6a13', ak: '#1f7bff' },
   { nama: 'Oranye Bara', a: '#ff5a12', b: '#121214', c: '#ffd9a8', t: '#ff5a12', ak: '#ff7a1a' }, { nama: 'Hijau Rimba', a: '#46b81c', b: '#0e1310', c: '#e4ffd2', t: '#2f9a10', ak: '#4fc21a' }];
 export function corakBodi(k, W = 1024) {
   const H = W / 2, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), X = z => (z - ZB) / (ZA - ZB) * W, V = v => v * .84 * H, px = W / 1024; g.fillStyle = k.b; g.fillRect(0, 0, W, H);

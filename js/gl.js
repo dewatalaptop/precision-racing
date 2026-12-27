@@ -23,11 +23,13 @@ vec3 TM(vec3 x){ x*=1.0; x=clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.); ret
 vec3 pano(vec3 d){ return textureLod(uSky,vec2(atan(d.z,d.x)*.15915494+.5,(1.5707963-asin(clamp(d.y,-1.,1.)))*.5658842),0.).rgb; }
 float kabut(vec3 p){ return smoothstep(47.,61.,length(p.xz*vec2(.98,1.12)+vec2(2.,2.))); }
 `;
+const LENTUR = `
+uniform vec4 uAnt; vec3 lentur(vec3 p,float b,float u){ if(b<20.5) return p; float t=clamp((p.y-.088)/.225,0.,1.1),k=t*t; p.xz+=uAnt.xy*k; p.y-=dot(uAnt.xy,uAnt.xy)*k*1.7; if(b>21.5){ float s=.62+sin(uAnt.z*(2.5+uAnt.w*.35))*.22; p.z+=.125*u*(1.-cos(s)); p.x-=.125*u*sin(s)+sin(uAnt.z*(9.+uAnt.w)-u*5.5)*.018*u*(.45+.55*min(1.,uAnt.w*.12)); p.y-=u*u*.03*max(0.,1.-uAnt.w*.25)-sin(uAnt.z*13.-u*7.)*.004*u; } return p; }`;
 const VS_MOBIL = UMUM + `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT; layout(location=3) in vec4 aC; layout(location=4) in vec3 aM;
-uniform vec4 uB[${NT * 3}]; uniform mat4 uVP,uSM; uniform sampler2D uL; uniform float uMekar[4];
+uniform vec4 uB[${NT * 3}]; uniform mat4 uVP,uSM; uniform sampler2D uL; uniform float uMekar[4];${LENTUR}
 out vec3 P,Nn,Lp; out vec2 T; out vec4 C; flat out vec3 M; out vec4 Q; out float Sh;
-void main(){ int b=int(aM.y+.5)*3; vec3 p=aP; if(b>0&&b<15){ float r=length(p.yz); p.yz*=1.+uMekar[b/3-1]*smoothstep(.036,.057,r); }
+void main(){ int b=int(aM.y+.5)*3; vec3 p=lentur(aP,aM.y,aT.x); if(b>0&&b<15){ float r=length(p.yz); p.yz*=1.+uMekar[b/3-1]*smoothstep(.036,.057,r); }
  vec4 q=vec4(p,1.); P=vec3(dot(uB[b],q),dot(uB[b+1],q),dot(uB[b+2],q)); Nn=vec3(dot(uB[b].xyz,aN),dot(uB[b+1].xyz,aN),dot(uB[b+2].xyz,aN));
  Lp=aP; T=aT; C=aC; M=vec3(aM.x/255.,aM.yz); Q=uSM*vec4(P+normalize(Nn)*.004,1.); Sh=smoothstep(.25,.75,textureLod(uL,(P.xz+uSun.xz/uSun.y*(P.y-uB[1].w+.06)+${HALF}.)/${S}.,0.).b); gl_Position=uVP*vec4(P,1.); }`;
 const FS_MOBIL = UMUM + `
@@ -43,7 +45,7 @@ void main(){ vec3 V=normalize(uEye-P),n=normalize(Nn); if(dot(n,V)<0.) n=-n; flo
  float dn=texture(uTanah,Lp.xz*3.1+Lp.y*2.3).g; float dk=clamp((dn*1.5+uD-1.05+smoothstep(.06,-.05,hl)*.45+(M.z>1.5?.22+uD*.3:0.)+max(0.,n.y)*.1*uD)*1.5,0.,.86)*(body?uD:min(1.,uD+.25));
  vec3 db=${v3(WR.debu)}*(.7+.6*dn); al=mix(al,db,dk); ro=mix(ro,.95,dk); me*=1.-dk;
  vec3 q=Q.xyz*.5+.5; float s=texture(uS,vec3(q.xy,q.z-.0009)); if(abs(Q.x)>1.||abs(Q.y)>1.) s=1.; s*=Sh;
- float nl=max(dot(n,uSun),0.),nv=max(dot(n,V),.03); vec3 F0=mix(vec3(.045),al,me); al*=1.-me;
+ float nl=max(dot(n,uSun),0.),nv=max(dot(n,V),.03); if(M.y>21.5){ nl=max(nl,.55); ao=1.; } vec3 F0=mix(vec3(.045),al,me); al*=1.-me;
  float a=ro*ro; vec3 h=normalize(V+uSun); float nh=max(dot(n,h),0.),vh=max(dot(V,h),0.),d=nh*nh*(a*a-1.)+1.; float D=a*a/(d*d+1e-6)*.25/mix(nl*nv+.02,1.,a)*.32; vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
  vec3 r=reflect(-V,n); vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.); vec3 e=env(r,ro*6.5); e*=1.25*mix(.45,1.,ao)*mix(1.,.55,(1.-s)*step(r.y,0.));
  vec3 c=al*(uSunE*nl*s+irr(n)*ao)+uSunE*nl*s*F*min(D,14.)+e*Fe*mix(1.,ao,.6);
@@ -153,7 +155,7 @@ void main(){ float e=1./${N}.; float y=h(U); vec3 n=normalize(vec3(h(U-vec2(e,0)
  vec3 P=vec3(U.x*${S}.-${HALF}.,y,U.y*${S}.-${HALF}.); vec4 q=uSB*vec4(P+n*.05,1.); vec3 s=q.xyz*.5+.5; float a=0.; for(int i=0;i<16;i++){ float r=sqrt((float(i)+.5)/16.)*.0011,t=float(i)*2.39996; a+=texture(uSS,vec3(s.xy+r*vec2(cos(t),sin(t)),s.z-.0008)); } a/=16.;
  float occ=0.; for(int i=0;i<12;i++){ float t=float(i)*.5236; vec2 d=vec2(cos(t),sin(t)); float mx=0.; for(int j=1;j<=4;j++){ float r=.14*pow(2.,float(j)); mx=max(mx,(h(U+d*r/${S}.)-y)/r); } occ+=mx/sqrt(1.+mx*mx); } o=vec4(n.x*.5+.5,n.z*.5+.5,a,clamp(1.-occ/12.*1.3,0.,1.)); }`;
 const VS_BAYANG = (mobil) => `#version 300 es
-precision highp float; layout(location=0) in vec3 aP; ${mobil ? `layout(location=4) in vec3 aM; uniform vec4 uB[${NT * 3}];` : ''} uniform mat4 uVP; void main(){ ${mobil ? 'int b=int(aM.y+.5)*3; vec4 q=vec4(aP,1.); vec3 p=vec3(dot(uB[b],q),dot(uB[b+1],q),dot(uB[b+2],q));' : 'vec3 p=aP;'} gl_Position=uVP*vec4(p,1.); }`;
+precision highp float; layout(location=0) in vec3 aP; ${mobil ? `layout(location=2) in vec2 aT; layout(location=4) in vec3 aM; uniform vec4 uB[${NT * 3}];${LENTUR}` : ''} uniform mat4 uVP; void main(){ ${mobil ? 'int b=int(aM.y+.5)*3; vec4 q=vec4(lentur(aP,aM.y,aT.x),1.); vec3 p=vec3(dot(uB[b],q),dot(uB[b+1],q),dot(uB[b+2],q));' : 'vec3 p=aP;'} gl_Position=uVP*vec4(p,1.); }`;
 const FS_KOSONG = `#version 300 es
 precision mediump float; out vec4 o; void main(){ o=vec4(1.); }`;
 const VS_JEJAK = UMUM + `layout(location=0) in vec3 aP; layout(location=1) in vec3 aU; uniform mat4 uVP; uniform sampler2D uL; out vec3 T; out float Sh; void main(){ T=aU; Sh=textureLod(uL,(aP.xz+${HALF}.)/${S}.,0.).b; vec4 p=uVP*vec4(aP,1.); p.z-=.00012*p.w; gl_Position=p; }`;
@@ -190,7 +192,7 @@ export async function buatPerender(canvas, muat, tahap = () => { }, kawanan = nu
   { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'), im = g.createImageData(512, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 512; x++) { const t = x >> 7, u = (x % 128) / 64 - 1, v = y / 64 - 1, r = Math.hypot(u, v); let n = 0, a = .5; for (let o = 0; o < 4; o++) { const f = 3 * 2 ** o; n += D.noise(u * f + t * 31 + 50, v * f + 50) * a; a *= .5; } const k = t === 3 ? (Math.max(Math.abs(u) + Math.abs(v) * .4, Math.abs(v) + Math.abs(u) * .3) < .7 ? 1 : 0) : Math.max(0, 1 - r) ** .8 * Math.max(0, Math.min(1, n * 2.6 - .55 - r * .4)); im.data[(y * 512 + x) * 4] = k * 255; im.data[(y * 512 + x) * 4 + 3] = 255; } g.putImageData(im, 0, 0); tex(UNIT.uP, c, { clampS: 1, clampT: 1 }); }
   // --- geometri
   const kirim = m => { const a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); const A = (l, n, t, z, o) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, z, VSIZE, o); }; A(0, 3, gl.FLOAT, false, 0); A(1, 3, gl.BYTE, true, 12); A(2, 2, gl.UNSIGNED_SHORT, true, 16); A(3, 4, gl.UNSIGNED_BYTE, true, 20); A(4, 3, gl.UNSIGNED_BYTE, false, 24); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW); return { a, n: m.n, t: m.i.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, b: m.i.BYTES_PER_ELEMENT, grup: m.grup }; };
-  const mesh = CORAK.map(k => [kirim(modelMobil(k.ak, 0, k.velg)), kirim(modelMobil(k.ak, 1, k.velg))]), corak = CORAK.map(k => tex(UNIT.uK, corakBodi(k, 1024), { mip: 4, clampS: 1, clampT: 1 })); tahap(.85); await jeda();
+  const mesh = CORAK.map(k => [kirim(modelMobil(k.ak, 0, k.velg, k.bendera || k.a)), kirim(modelMobil(k.ak, 1, k.velg, k.bendera || k.a))]), corak = CORAK.map(k => tex(UNIT.uK, corakBodi(k, 1024), { mip: 4, clampS: 1, clampT: 1 })); tahap(.85); await jeda();
   const sirkuit = kirim(bangunSirkuit());
   // petak tanah 8 m: kisi 65x65 + rok penutup celah, 4 tingkat rincian
   const CH = 64, nCh = N / CH, tan = (() => { const v = []; for (let j = 0; j <= CH; j++) for (let i = 0; i <= CH; i++) v.push(i, j, 0); const rok = {}, tepi = (i, j) => { const k = i + ',' + j; if (!(k in rok)) { rok[k] = v.length / 3; v.push(i, j, 1); } return rok[k]; }; const lod = [1, 2, 4, 8].map(s => { const x = [], id = (i, j) => j * (CH + 1) + i; for (let j = 0; j < CH; j += s) for (let i = 0; i < CH; i += s) x.push(id(i, j), id(i, j + s), id(i + s, j + s), id(i, j), id(i + s, j + s), id(i + s, j)); for (let q = 0; q < CH; q += s) for (const [a, b] of [[[q, 0], [q + s, 0]], [[q + s, CH], [q, CH]], [[0, q + s], [0, q]], [[CH, q], [CH, q + s]]]) x.push(id(...a), id(...b), tepi(...b), id(...a), tepi(...b), tepi(...a)); return x; });
@@ -224,7 +226,7 @@ export async function buatPerender(canvas, muat, tahap = () => { }, kawanan = nu
   const ND = 420, db = new Float32Array(ND * 8), deb = (() => { const a = gl.createVertexArray(); gl.bindVertexArray(a); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, db.byteLength, gl.DYNAMIC_DRAW); for (const l of [0, 1]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, l * 16); gl.vertexAttribDivisor(l, 1); } return { a, b }; })();
   gl.bindVertexArray(null); tahap(1);
 
-  const bersama = {}, frus = []; Object.assign(R, {
+  const NOL = [0, 0, 0, 0], bersama = {}, frus = []; Object.assign(R, {
     gl, kualitas: { rumput: 1, jarak: 15, halus: .95 }, skala: 1, stat: {},
     ukuran(w, h) { if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } },
     // tambah segmen jejak: titik kiri/kanan lama & baru
@@ -234,11 +236,11 @@ export async function buatPerender(canvas, muat, tahap = () => { }, kawanan = nu
       const kz = Math.tan(kam.fov / 2) / .6; let dc = 0, tri = 0; const fok = mobil[0].p; for (const m of mobil) { m.jr = jrk(m.p); m.tampak = tampak(m.p, .4); m.lod = m.jr * Math.tan(kam.fov / 2) > (R.kualitas.ringan ? 1.5 : 2.4) ? 1 : 0; }
       // bayangan mobil
       const rs = kam.bayang || 6; SM = mul(orto(rs, rs, 1, 40), lihat([fok[0] + sun[0] * 20, fok[1] + sun[1] * 20, fok[2] + sun[2] * 20], fok)); gl.bindFramebuffer(gl.FRAMEBUFFER, bMob.f); gl.viewport(0, 0, 1024, 1024); gl.clear(gl.DEPTH_BUFFER_BIT); let u = pakai('bMobil'); gl.uniformMatrix4fv(u.uVP, false, SM); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.2, 2);
-      for (const m of mobil) { if (Math.hypot(m.p[0] - fok[0], m.p[2] - fok[2]) > rs) continue; const g = mesh[m.corak][m === mobil[0] && kam.dekatBayang ? 0 : 1]; gl.uniform4fv(u.uB, m.T); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, g.t, 0); dc++; tri += g.n / 3; }
+      for (const m of mobil) { if (Math.hypot(m.p[0] - fok[0], m.p[2] - fok[2]) > rs) continue; const g = mesh[m.corak][m === mobil[0] && kam.dekatBayang ? 0 : 1]; gl.uniform4fv(u.uB, m.T); gl.uniform4fv(u.uAnt, m.ant || NOL); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, g.t, 0); dc++; tri += g.n / 3; }
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT | (sat ? gl.STENCIL_BUFFER_BIT : 0));
       const mb = new Float32Array(16); mobil.slice(0, 4).forEach((m, i) => { const l = Math.hypot(m.R[2], m.R[8]) || 1, hh = Math.max(0, 1 - Math.max(0, m.p[1] - D.tinggiDi(m.p[0], m.p[2]) - .09) * 4); if (hh > .3) mb.set([m.p[0], m.p[2], m.R[2] / l, m.R[8] / l], i * 4); });
       const siap = k => { const u = pakai(k); gl.uniformMatrix4fv(u.uVP, false, VP); if (u.uEye) gl.uniform3fv(u.uEye, kam.e); if (u.uSM) gl.uniformMatrix4fv(u.uSM, false, SM); if (u.uSB) gl.uniformMatrix4fv(u.uSB, false, SB); if (u.uMb) gl.uniform4fv(u.uMb, mb); if (u.uW) gl.uniform1f(u.uW, waktu); return u; };
-      u = siap('mobil'); for (const m of mobil) { if (!m.tampak || m.sembunyi) continue; pasang(UNIT.uK, corak[m.corak]); gl.uniform4fv(u.uB, m.T); gl.uniform1fv(u.uMekar, m.mekar); gl.uniform1f(u.uD, m.debu); const g = mesh[m.corak][m.lod]; gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, g.t, 0); dc++; tri += g.n / 3; }
+      u = siap('mobil'); for (const m of mobil) { if (!m.tampak || m.sembunyi) continue; pasang(UNIT.uK, corak[m.corak]); gl.uniform4fv(u.uB, m.T); gl.uniform4fv(u.uAnt, m.ant || NOL); gl.uniform1fv(u.uMekar, m.mekar); gl.uniform1f(u.uD, m.debu); const g = mesh[m.corak][m.lod]; gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, g.t, 0); dc++; tri += g.n / 3; }
       u = siap('benda'); gl.bindVertexArray(sirkuit.a); for (const g of sirkuit.grup) if (tampak(g.c, g.r)) { gl.drawElements(gl.TRIANGLES, g.n, sirkuit.t, g.a * sirkuit.b); dc++; tri += g.n / 3; }
       if (sat) { u = siap('satwa'); for (const e of kawanan.ekor) { const h = e.m.H * e.s, c = [e.x, e.y + h * .8, e.z], d = jrk(c); e.tampak = tampak(c, h * 1.3) && d < 78; e.jr = d; if (!e.tampak) continue; const g = sat[e.jenis][d * kz > h * (R.kualitas.ringan ? 7 : 11) * (e.m.pola === 1 ? 1.5 : 1) ? 1 : 0]; gl.uniform4fv(u.uB, e.B); gl.uniform1f(u.uSk, e.m.sk); gl.uniform1f(u.uPola, e.m.pola); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0); dc++; tri += g.n / 3; } }
       if (flo) { const kj = (R.kualitas.ringan ? .72 : 1) / Math.max(.35, kz), sx = fok[0] - kam.e[0], sy = fok[1] - kam.e[1], sz = fok[2] - kam.e[2], ss = sx * sx + sy * sy + sz * sz, pohon = { rimba: 1, akasia: 1 }; R.triF = 0; for (const t in flo) { const g = flo[t]; g[0].k = g[1].k = 0; const [d0, d1] = JAUH[t], [ty, tr, tt] = TINGGI[t], b = !!pohon[t]; for (const f of g.l) { const dx = f.x - kam.e[0], dz = f.z - kam.e[2], c = [f.x, f.y + ty * f.s, f.z], d = Math.hypot(dx, dz); if (d > (b ? d1 : d1 * kj) || !tampak(c, tr * f.s)) continue;
@@ -262,7 +264,7 @@ import { SPEK as SP } from './fisika.js';
 export function tulang(m, T) {
   const R = m.R, p = m.p, set = (b, X, Y, Z, O) => { for (let k = 0; k < 3; k++) { const o = b * 12 + k * 4; T[o] = X[k]; T[o + 1] = Y[k]; T[o + 2] = Z[k]; T[o + 3] = O[k]; } };
   const l = [R[0], R[3], R[6]], u = [R[1], R[4], R[7]], f = [R[2], R[5], R[8]], W = (x, y, z) => [p[0] + l[0] * x + u[0] * y + f[0] * z, p[1] + l[1] * x + u[1] * y + f[1] * z, p[2] + l[2] * x + u[2] * y + f[2] * z], ad = (a, b, s, t) => [a[0] * s + b[0] * t, a[1] * s + b[1] * t, a[2] * s + b[2] * t];
-  set(0, l, u, f, p);
+  set(0, l, u, f, p); set(21, l, u, f, p); set(22, l, u, f, p);
   m.roda.forEach((r, i) => {
     const cy = SP.yTop - r.pL, cx = r.sx * (SP.tx - Math.abs(cy + .012) * .06), cz = r.sz * SP.tz, C = W(cx, cy, cz), cam = (cy + .008) * .9 * r.sx, cs = Math.cos(cam), sn = Math.sin(cam), l1 = ad(l, u, cs, -sn), u1 = ad(l, u, sn, cs), a = r.st, X = ad(l1, f, Math.cos(a), -Math.sin(a)), Z = ad(l1, f, Math.sin(a), Math.cos(a));
     set(5 + i, X, u1, Z, C); const c = Math.cos(r.a), s = Math.sin(r.a); set(1 + i, X, ad(u1, Z, c, s), ad(u1, Z, -s, c), C);
