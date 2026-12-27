@@ -4,7 +4,7 @@ export const DT = 1 / 480;
 // Ukuran mengikuti kelas stadium truck 4x4 1/10: panjang ±48 cm, lebar 33 cm, jarak sumbu 29,5 cm, 2,32 kg, ban Ø114 mm
 export const SPEK = { m: 2.32, I: [.05, .055, .03], tx: .134, tz: .1475, r: .057, yTop: .022, Lmax: .062, k: 175, cb: 10, cr: 14, Iw: .00018, Id: .0002, kunci: .52, vmax: 18.5, P: 760, F: 46 };
 const G = 9.81, ORI = [[1, 1], [-1, 1], [1, -1], [-1, -1]];   // +x = kiri, +z = depan
-const LAMBUNG = [[.06, -.022, .2], [-.06, -.022, .2], [.07, -.033, -.18], [-.07, -.033, -.18], [0, .0, .225], [.055, .1, -.02], [-.055, .1, -.02], [.055, .1, -.07], [-.055, .1, -.07], [.1, .112, -.235], [-.1, .112, -.235], [.1, .02, 0], [-.1, .02, 0]];
+const LAMBUNG = [[.06, -.022, .2], [-.06, -.022, .2], [.07, -.033, -.18], [-.07, -.033, -.18], [0, .0, .232], [.055, .1, -.02], [-.055, .1, -.02], [.055, .1, -.07], [-.055, .1, -.07], [.088, .1, -.235], [-.088, .1, -.235], [.1, .02, 0], [-.1, .02, 0], [0, -.013, -.256]];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export class Mobil {
@@ -97,7 +97,7 @@ export class Mobil {
     }
     this.nK = nk; this.udara = nk ? 0 : this.udara + dt;
     // lambung
-    let atap = false; for (let i = 0; i < LAMBUNG.length; i++) { if (i > 3 && uy > .8 && i !== 4) continue; const [a, b, c] = LAMBUNG[i]; if (this.titik(lx * a + ux * b + fx * c, ly * a + uy * b + fy * c, lz * a + uz * b + fz * c, 0, .3, 2600) && i > 4) atap = true; }
+    let atap = false; for (let i = 0; i < LAMBUNG.length; i++) { if (i > 3 && uy > .8 && i !== 4 && i !== 13) continue; const [a, b, c] = LAMBUNG[i]; if (this.titik(lx * a + ux * b + fx * c, ly * a + uy * b + fy * c, lz * a + uz * b + fz * c, 0, .3, 2600) && i > 4 && i < 13) atap = true; }
     this.benda();
     const sp = Math.hypot(v[0], v[1], v[2]), dr = .0125 * sp; F[0] -= dr * v[0]; F[1] -= dr * v[1]; F[2] -= dr * v[2];
     if (nk) { const df = .012 * vf * vf; F[0] -= ux * df; F[1] -= uy * df; F[2] -= uz * df; }
