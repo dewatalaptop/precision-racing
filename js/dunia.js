@@ -105,10 +105,11 @@ export const latDi = (x, z) => lat[sel(x, z)] > 90 ? 99 : bil(lat, x, z);
 export function tanah(x, z) {
   let h = bil(tinggi, x, z); const o = sel(x, z), l0 = Math.abs(lat[o]);
   if (pp[o] && l0 > HW - .2 && l0 < HW + .2) { const d = Math.abs(bil(lat, x, z)) - HW, q = PIPE_R * PIPE_R - d * d; if (q > 0) h += Math.sqrt(q) + .012; }
-  return h + (l0 > HW + (T.aspal ? 2 : .25) ? (noise(x * 9, z * 9) - .5) * .02 : T.aspal ? 0 : (noise(x * 7, z * 7) - .5) * .005);
+  if (T.aspal) return l0 > HW + .3 ? h + (noise(x * 9, z * 9) - .5) * .014 * Math.min(1, (l0 - HW - .3) * 3) : h; /* rumput bergelombang halus, aspal rata */
+  return h + (l0 > HW + .25 ? (noise(x * 9, z * 9) - .5) * .02 : (noise(x * 7, z * 7) - .5) * .005);
 }
-// 0 lintasan padat, 1 tanah gembur, 2 rumput
-export const permukaan = (x, z) => { const a = Math.abs(lat[sel(x, z)]); return a < HW + (T.aspal ? .4 : .1) ? 0 : a < HW + (T.aspal ? 2.2 : .9) ? 1 : 2; };
+// 0 lintasan padat, 1 tanah gembur, 2 rumput. Aspal: batasnya persis tepi yang digambar di gl.js (kerb sedikit lebih lebar), sesudah itu langsung rumput
+export const permukaan = T.aspal ? (x, z) => { const o = sel(x, z); return Math.abs(lat[o] > 90 ? 99 : bil(lat, x, z)) < HW + (kerb[o] ? .3 : .24) ? 0 : 2; } : (x, z) => { const a = Math.abs(lat[sel(x, z)]); return a < HW + .1 ? 0 : a < HW + .9 ? 1 : 2; };
 
 // ---- benda diam: {jenis,x,z,yaw,r,h,...}; r = jari-jari tabrakan
 const diAir = (x, z) => T.kubangan && Math.hypot(x - T.kubangan[0], z - T.kubangan[1]) < T.kubangan[2] + 1.2;

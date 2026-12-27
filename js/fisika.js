@@ -5,6 +5,8 @@ export const DT = 1 / 480;
 // Ukuran mengikuti kelas stadium truck 4x4 1/10: panjang ±48 cm, lebar 33 cm, jarak sumbu 29,5 cm, 2,32 kg, ban Ø114 mm
 export const SPEK = ASPAL ? { m: 1.5, I: [.012, .0145, .0042], tx: .0895, tz: .1285, r: .0335, yTop: .0185, Lmax: .0268, k: 540, cb: 9, cr: 14, Iw: .000026, Id: .00005, kunci: .42, vmax: 22, P: 360, F: 17.5, y0: .037, stab: 210, tekan: .022, puncak: [.125, .105], lentur: .055 }   // touring 1/10 penggerak 4 roda: ban karet di aspal, rendah, kaku
   : { tekan: .012, y0: .068, stab: 55, m: 2.32, I: [.05, .055, .03], tx: .134, tz: .1475, r: .057, yTop: .022, Lmax: .062, k: 175, cb: 10, cr: 14, Iw: .00018, Id: .0002, kunci: .52, vmax: 18.5, P: 760, F: 46 };
+// ban karet licin touring di rumput: cengkeraman sekitar sepertiga aspal, dan rumput menyeret bodi rendah makin kuat saat makin kencang
+export const RUMPUT = { mu: .4, seret: .1, laju: .06, maks: .7, putar: 3 };
 const G = 9.81, ORI = [[1, 1], [-1, 1], [1, -1], [-1, -1]];   // +x = kiri, +z = depan
 const LAMBUNG = ASPAL ? [[.075, -.025, .19], [-.075, -.025, .19], [.075, -.025, -.19], [-.075, -.025, -.19], [0, -.02, .21], [.06, .085, .02], [-.06, .085, .02], [.06, .085, -.07], [-.06, .085, -.07], [.08, .06, -.2], [-.08, .06, -.2], [.095, .02, 0], [-.095, .02, 0], [0, -.02, -.21]] : [[.06, -.022, .2], [-.06, -.022, .2], [.07, -.033, -.18], [-.07, -.033, -.18], [0, .0, .232], [.055, .1, -.02], [-.055, .1, -.02], [.055, .1, -.07], [-.055, .1, -.07], [.088, .1, -.235], [-.088, .1, -.235], [.1, .02, 0], [-.1, .02, 0], [0, -.013, -.256]];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -49,7 +51,7 @@ export class Mobil {
     else if (this.esc === 'mundur') Td = clamp((g * oMax * .45 - rata) * .03, -lim * .6, .05);
     else if (g < 0) Tb = -g * 1.55; else Tb = this.setir.drag;
     this.beban = Math.abs(Td) / (S.F * S.r); this.energi += Math.abs(Td * rata) * dt * 1.25 + dt * 3;
-    let nk = 0;
+    let nk = 0, nR = 0;
     for (let i = 0; i < 4; i++) {
       const r = this.roda[i], mx = r.sx * S.tx, mz = r.sz * S.tz;
       const ax = lx * mx + ux * S.yTop + fx * mz, ay = ly * mx + uy * S.yTop + fy * mz, az = lz * mx + uz * S.yTop + fz * mz;
@@ -75,11 +77,11 @@ export class Mobil {
           const a = r.sz > 0 ? st * (1 + r.sx * st * .12) : 0, ca = Math.cos(a), sa = Math.sin(a); r.st = a;
           let gx = fx * ca + lx * sa, gy = fy * ca + ly * sa, gz = fz * ca + lz * sa, dn = gx * nx + gy * ny + gz * nz; gx -= dn * nx; gy -= dn * ny; gz -= dn * nz; const gl = 1 / Math.hypot(gx, gy, gz); gx *= gl; gy *= gl; gz *= gl;
           const sx = ny * gz - nz * gy, sy = nz * gx - nx * gz, sz = nx * gy - ny * gx;  // sisi kiri
-          const vl = px * gx + py * gy + pz * gz, vs = px * sx + py * sy + pz * sz, sf2 = r.surf = permukaan(wx, wz);
-          const mu = (sf2 === 0 ? 1.12 : sf2 === 1 ? (ASPAL ? .86 : .84) : .74) * this.setir.gigit[r.sz < 0 ? 1 : 0] * (1.06 - Math.min(.22, Fz * .006));
+          const vl = px * gx + py * gy + pz * gz, vs = px * sx + py * sy + pz * sz, sf2 = r.surf = permukaan(wx, wz); if (ASPAL && sf2) nR++;
+          const mu = (sf2 === 0 ? 1.12 : sf2 === 1 ? .84 : ASPAL ? RUMPUT.mu : .74) * this.setir.gigit[r.sz < 0 ? 1 : 0] * (1.06 - Math.min(.22, Fz * .006));
           const av = Math.abs(vl), k1 = (r.om * S.r - vl) / Math.max(av, 1.8) / .16, ks = -vs / (av + .55) / (ASPAL ? S.puncak[r.sz < 0 ? 1 : 0] : .17), k2 = ASPAL ? (r.sk += (clamp(ks, -9, 9) - r.sk) * Math.min(1, (av + .8) * dt / S.lentur)) : ks /* dinding ban melentur dulu sebelum menggigit */, rho = Math.hypot(k1, k2) + 1e-6;
           const c = rho < 1 ? rho * (1.5 - .5 * rho * rho) : .84 + .16 / (1 + (rho - 1) * .55), fm = mu * Fz * c / rho; let f1 = fm * k1, f2 = fm * k2; if (this.setir.samping < 1) { const e = Math.hypot(k1 * this.setir.samping, k2) + 1e-6, d = e < 1 ? e * (1.5 - .5 * e * e) : .84 + .16 / (1 + (e - 1) * .55); f2 = mu * Fz * d / e * k2; }  // ban tetap menggigit ke samping saat digas
-          const gel = (sf2 === 2 ? .085 : sf2 === 1 ? (ASPAL ? .11 : .05) : .022) * Fz * clamp(vl * 3, -1, 1); // hambatan gelinding
+          const gel = (sf2 === 2 ? (ASPAL ? Math.min(RUMPUT.maks, RUMPUT.seret + RUMPUT.laju * av) : .085) : sf2 === 1 ? .05 : .022) * Fz * clamp(vl * 3, -1, 1); // hambatan gelinding
           r.slip = Math.hypot(r.om * S.r - vl, vs); gaya0 = f1; f1 -= gel;
           this.gaya(nx * Fz + gx * f1 + sx * f2, ny * Fz + gy * f1 + sy * f2, nz * Fz + gz * f1 + sz * f2, rx, ry + .012 * uy, rz);
         }
@@ -105,7 +107,7 @@ export class Mobil {
     if (nk) { const df = S.tekan * vf * vf; F[0] -= ux * df; F[1] -= uy * df; F[2] -= uz * df; }
     // integrasi (inersia di sumbu bodi)
     for (let i = 0; i < 3; i++) { v[i] += F[i] / S.m * dt; p[i] += v[i] * dt; }
-    const bx = (T[0] * lx + T[1] * ly + T[2] * lz) / S.I[0], by = (T[0] * ux + T[1] * uy + T[2] * uz) / S.I[1], bz = (T[0] * fx + T[1] * fy + T[2] * fz) / S.I[2], dp = 1 - (nk ? 1.2 : .9) * dt, dy = 1 - (nk ? this.setir.redam : .9) * dt;
+    const bx = (T[0] * lx + T[1] * ly + T[2] * lz) / S.I[0], by = (T[0] * ux + T[1] * uy + T[2] * uz) / S.I[1], bz = (T[0] * fx + T[1] * fy + T[2] * fz) / S.I[2], dp = 1 - (nk ? 1.2 : .9) * dt, dy = 1 - (nk ? this.setir.redam + nR * RUMPUT.putar /* helai rumput menahan putaran bodi */ : .9) * dt;
     // bantuan stabilitas di udara: meredam guling, menyejajarkan bodi pelan-pelan
     if (!nk && this.udara > .03 && uy > .1 && this.setir.terbang > 0) { const a = this.setir.terbang, wf = w[0] * fx + w[1] * fy + w[2] * fz, wl = w[0] * lx + w[1] * ly + w[2] * lz, kr = (-ly * 26 - wf * 7) * a * dt, kp = Math.abs(g) < .08 ? ((fy + .05) * 14 - wl * 5) * a * dt : -wl * 1.2 * a * dt; w[0] += fx * kr + lx * kp; w[1] += fy * kr + ly * kp; w[2] += fz * kr + lz * kp; }
     w[0] = (w[0] + (lx * bx + ux * by + fx * bz) * dt) * dp; w[1] = (w[1] + (ly * bx + uy * by + fy * bz) * dt) * dy; w[2] = (w[2] + (lz * bx + uz * by + fz * bz) * dt) * dp;

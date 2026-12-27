@@ -17,7 +17,7 @@ if (CFG.tanpaBantu !== 1) { CFG.tsm = 0; CFG.tanpaBantu = 1; delete CFG.bantu; }
 const simpan = () => { try { localStorage.setItem('laterit.v1', JSON.stringify(CFG)); } catch { } };
 const TEG = { latihan: { p: .5, s: 1, n: 'Latihan 50%' }, sport: { p: 1, s: 1, n: '2S Sport' }, liar: { p: 1, s: 1.36, n: '3S Liar' } }, MAHIR = { santai: [.78, .74, .82], sedang: [.9, .86, .93], jago: [1.03, .97, 1] };
 // ---- keadaan
-const WARNA = ASPAL ? 'cat' : 'warna'; const RK = TREK === 'sirkuit' ? 'rekor' : 'rekor_' + TREK + (ASPAL ? '2' : ''); /* touring2: tata letak baru sejak versi 14 */ let kawanan = null, R, mode = 'muat', jedaOn = false, waktu = 0, acc = 0, tHitung = 0, tBalap = 0, LAP = 3; const mobil = [0, 1, 2, 3].map(i => { const m = new Mobil(); m.id = i; m.corak = i; m.T = new Float32Array(NT * 12); m.mekar = new Float32Array(4); m.debu = 0; m.jl = [null, null, null, null]; m.sekitar = []; return m; }), P = mobil[0]; let pilot = [];
+const WARNA = ASPAL ? 'cat' : 'warna'; const RK = TREK === 'sirkuit' ? 'rekor' : 'rekor_' + TREK + (ASPAL ? '3' : ''); /* touring3: sejak versi 16 rumput licin, waktu lama yang memotong rumput tidak sebanding */ let kawanan = null, R, mode = 'muat', jedaOn = false, waktu = 0, acc = 0, tHitung = 0, tBalap = 0, LAP = 3; const mobil = [0, 1, 2, 3].map(i => { const m = new Mobil(); m.id = i; m.corak = i; m.T = new Float32Array(NT * 12); m.mekar = new Float32Array(4); m.debu = 0; m.jl = [null, null, null, null]; m.sekitar = []; return m; }), P = mobil[0]; let pilot = [];
 const kam = { mode: CFG.kamera, e: [0, 1, 0], t: [0, 0, 0], u: [0, 1, 0], v: [0, 0, 0], fov: .9, yaw: 0, dekat: .05 };
 // ---- masukan: roda kemudi & pelatuk
 const inp = { st: 0, gas: 0, sL: null, sR: null, k: {}, ks: 0, kg: 0, pad: false };
@@ -73,7 +73,8 @@ let tT = 0; function toast(s, baik) { const t = $('toast'); t.textContent = s; t
 let debuN = 0; const DB = Array.from({ length: 420 }, () => ({ h: 0 })); let di = 0;
 function debu(x, y, z, vx, vy, vz, s, a, h, j, sh = 1) { const p = DB[di]; di = (di + 1) % DB.length; Object.assign(p, { x, y, z, vx, vy, vz, s, a, h, H: h, j, r: Math.random() * 6.3, w: (Math.random() - .5) * 2, sh }); }
 function asap(m, dt) {   // asap ban & bekas karet hitam, hanya dari ban yang benar-benar tergelincir
-  const jauh = Math.hypot(m.p[0] - kam.e[0], m.p[2] - kam.e[2]) > 40; m.roda.forEach((r, i) => { const o = (1 + i) * 12, cx = m.T[o + 3], cy = m.T[o + 7], cz = m.T[o + 11]; if (!r.kontak || r.N < .4 || jauh || r.sz > 0) { m.jl[i] = null; return; }
+  const jauh = Math.hypot(m.p[0] - kam.e[0], m.p[2] - kam.e[2]) > 40; m.roda.forEach((r, i) => { const o = (1 + i) * 12, cx = m.T[o + 3], cy = m.T[o + 7], cz = m.T[o + 11]; if (!r.kontak || r.N < .4 || jauh || (r.sz > 0 && !r.surf)) { m.jl[i] = null; return; }
+    if (r.surf) { m.jl[i] = null; const v = Math.hypot(m.v[0], m.v[2]); /* di rumput: serpihan daun, bukan asap ban */ if (v + r.slip > 2 && Math.random() < dt * Math.min(34, v * 2 + r.slip * 3)) debu(cx, cy - .02, cz, m.v[0] * .45 - m.R[2] * Math.random() * 1.2 + (Math.random() - .5) * .9, .5 + Math.random() * 1.3, m.v[2] * .45 - m.R[8] * Math.random() * 1.2 + (Math.random() - .5) * .9, .006 + Math.random() * .007, 1, .6, 3, .7 + Math.random() * .7); return; }
     const sl = r.slip, k = clamp((sl - 2.6) / 4, 0, 1); if (k > 0 && Math.random() < dt * (20 + 30 * k)) debu(cx + (Math.random() - .5) * .02, cy - .02, cz + (Math.random() - .5) * .02, m.v[0] * .32 + (Math.random() - .5) * .4, .10 + Math.random() * .22, m.v[2] * .32 + (Math.random() - .5) * .4, .04 + Math.random() * .03, .26 + .32 * k, .9 + Math.random() * .8, Math.floor(Math.random() * 3), .92 + Math.random() * .16);
     if (sl < 2.2) { m.jl[i] = null; return; } const y = Math.atan2(m.v[0], m.v[2]), sx = Math.cos(y), sz = -Math.sin(y), w = .0115, q = m.jl[i], mk = s => { const x = cx + sx * w * s, z = cz + sz * w * s; return [x, D.tanah(x, z) + .003, z]; }; if (!q) { m.jl[i] = { x: cx, z: cz, a: mk(-1), b: mk(1), v: 0 }; return; } const d = Math.hypot(cx - q.x, cz - q.z); if (d < .12) return; if (d < .7) { const a = mk(-1), b = mk(1); R.jejak(q.a, q.b, a, b, 0, d, Math.min(.6, .2 + k * .4)); q.a = a; q.b = b; } else { q.a = mk(-1); q.b = mk(1); } q.x = cx; q.z = cz; });
   if (m.bentur > .8) { if (m === P) { sr.bentur(m.bentur, true); getar(Math.min(60, m.bentur * 12)); } } m.bentur = m.mendarat = 0; m.debu = 0;
@@ -110,7 +111,7 @@ function antena(m, dt) {
   for (let k = 0; k < 2; k++) { const b = k * 2, t = -(g[0] * R[b] + g[1] * R[3 + b] + g[2] * R[6 + b]); const n = 4, h = Math.min(dt, .05) / n; for (let i = 0; i < n; i++) { a.v[k] += (t * 1.5 - A[k] * 260 - a.v[k] * 5.5) * h; A[k] += a.v[k] * h; } }
   if (R[4] < .1) { const s = A[1] > 0 ? 1 : -1; A[1] += (s * .3 - A[1]) * Math.min(1, dt * 12); } const l = Math.hypot(A[0], A[1]), mx = R[4] < .1 ? .3 : .17; if (l > mx) { A[0] *= mx / l; A[1] *= mx / l; a.v[0] *= .5; a.v[1] *= .5; }
 }
-const VERSI = 15; $('versi').textContent = 'Versi ' + VERSI; $('kredit').hidden = !ASPAL;
+const VERSI = 16; $('versi').textContent = 'Versi ' + VERSI; $('kredit').hidden = !ASPAL;
 // ---- lingkar utama
 function langkah(n) {
   for (let i = 0; i < n; i++) { const a = aktif(); if (i % 8 === 0 && (mode === 'balap' || mode === 'selesai')) { for (const p of pilot) p.kemudi(DT * 8, a); if (mode === 'selesai') { if (!P.auto) P.auto = new Pilot(P, .6); P.auto.kemudi(DT * 8, a); } } for (const m of a) m.langkah(); for (let x = 0; x < a.length; x++) for (let y = x + 1; y < a.length; y++) senggol(a[x], a[y]); }
