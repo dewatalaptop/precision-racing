@@ -1,9 +1,9 @@
 // Mode Kejar Waktu: mobil hantu, selisih langsung, sektor, medali, papan dunia, dan tantangan teman.
 import * as W from './waktu.js'; import * as A from './awan.js';
-import { jalur as J } from './dunia.js'; import { Mobil } from './fisika.js'; import { CORAK, NT } from './mobil.js'; import { ID, TREK_SEMUA } from './trek.js';
+import { jalur as J } from './dunia.js'; import { Mobil } from './fisika.js'; import { CORAK, NT } from './mobil.js'; import { ID, TREK_SEMUA, ASPAL } from './trek.js';
 const $ = i => document.getElementById(i), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; }, { fmt3, beda, KELAS } = W, SEMUA = Object.keys(TREK_SEMUA).map(k => k + '-' + W.MUSIM), WARNA_MEDALI = ['#c98a4f', '#cfd6dc', '#ffc93c', '#8fe3ff'];
 export function buatKejar({ CFG, simpan, toast, bip, P, Q, terapkan, isiMenu, tampil, mainkan }) {
-  CFG.kw ||= {}; const kunci = k => 'laterit.hantu.' + k, data = (k = KELAS) => CFG.kw[k] || {}, rekam = new W.Perekam(), potong = new W.Potong(), g = new Mobil(); Object.assign(g, { T: new Float32Array(NT * 12), mekar: new Float32Array(4), debu: 0, jl: [], hantu: .5, corak: 0 }); g.rr = ID === 'touring' ? .0335 : .057; for (const r of g.roda) r.pL = r.L = ID === 'touring' ? .018 : .034;
+  CFG.kw ||= {}; const kunci = k => 'laterit.hantu.' + k, data = (k = KELAS) => CFG.kw[k] || {}, rekam = new W.Perekam(), potong = new W.Potong(), g = new Mobil(); Object.assign(g, { T: new Float32Array(NT * 12), mekar: new Float32Array(4), debu: 0, jl: [], hantu: .5, corak: 0 }); g.rr = ASPAL ? .0335 : .057; for (const r of g.roda) r.pL = r.L = ASPAL ? .018 : .034;
   let lawan = null, nanti = null, jalan = false, t0 = 0, c = [], tampak = false, prog0 = 0, putaranKe = 0, peringkat = 0, tantang = null, medaliH = null, urut = 0, tMobil = 0, acuan = 0, sel = null, pesan = '';
   const ambilD = k => { try { return localStorage.getItem(kunci(k)); } catch { return null; } }, simpanD = (k, d) => { try { localStorage.setItem(kunci(k), d); } catch { } };
   const kecuali = f => f.catch(e => { console.warn('papan:', e.code || e.message); return null; });
@@ -29,7 +29,7 @@ export function buatKejar({ CFG, simpan, toast, bip, P, Q, terapkan, isiMenu, ta
   A.saatPemain(async p => { if (p) { if (CFG.kwAkun && CFG.kwAkun !== p.uid) { for (const k of SEMUA) try { localStorage.removeItem(kunci(k)); } catch { } CFG.kw = {}; } CFG.kwAkun = p.uid; CFG.akun = 1; simpan(); const s = await kecuali(A.satu(KELAS, p.uid)); if (s && s.ms < (data().ms || 1e9)) { const h = await kecuali(A.hantu(KELAS, p.uid, s.ms)); if (h?.ms === s.ms) { simpanD(KELAS, h.d); CFG.kw[KELAS] = { ...data(), ms: s.ms, s: s.s, mobil: s.mobil, bs: s.s.map((v, i) => Math.min(v, data().bs?.[i] || 1e9)), belum: 0 }; simpan(); } } await sinkron(); } if ($('papanP').classList.contains('on')) isiPapan(); isiMenu(); });
   // ---- jalannya putaran
   const sektorUI = () => $('sektor').querySelectorAll('i'), bersihSektor = () => sektorUI().forEach(e => { e.textContent = ''; e.className = ''; });
-  const mulaiPutaran = t => { t0 = t; c = []; jalan = true; if (nanti) { lawan = nanti.h; nanti = null; label(); } if (lawan) g.corak = lawan.corak % CORAK.length; g.tx = CORAK[g.corak].tx; rekam.mulai(); potong.mulai(); bersihSektor(); P.energi = 0; };
+  const mulaiPutaran = t => { t0 = t; c = []; jalan = true; if (nanti) { lawan = nanti.h; nanti = null; label(); } if (lawan) g.corak = lawan.corak % CORAK.length; g.tx = CORAK[g.corak].tx; g.geo = CORAK[g.corak].geo; rekam.mulai(); potong.mulai(); bersihSektor(); P.energi = 0; };
   const K = {
     get hantu() { return tampak ? g : null; }, get lawan() { return lawan; }, get aktif() { return document.body.classList.contains('kejar'); }, data, sinkron, pilih, A, W, get peringkat() { return peringkat; }, get batal() { return potong.batal; },
     mulai() { document.body.classList.add('kejar'); jalan = false; tampak = false; putaranKe = 0; acuan = data().ms || 0; lawan = nanti = null; K.siapkan(); label(); pilih(); if (!peringkat) hitungPeringkat(); $('selisih').textContent = ''; },

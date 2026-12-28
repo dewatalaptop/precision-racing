@@ -14,7 +14,7 @@ const HASIL = {
     flora: [{ t: 'rimba', n: 190, jr: 2.7, s: [.8, 1.25], hindar: 2.1 }, { t: 'muda', n: 190, jr: 1.0, s: [.6, 1.3], hindar: 1.1 }, { t: 'pakis', n: 430, jr: .55, s: [.55, 1.25], hindar: .55 }], tunggul: 12,
     satwa: [['rusa', 7, 8, -30, 9, 6], ['rusa', 4, 31, 0, 3, 2.5], ['babi', 5, -30, -22, 6, 4], ['harimau', 1, 14, -22, 4, 3], ['gajah', 2, 26, 14, 4, 2.5], ['gajah', 1, -31, 7.5, 3, 2], ['rusa', 4, -8, 19.5, 6, 2], ['burung', 7, 0, 0, 26, 9]], suara: 1 },
   // sirkuit RC touring: aspal rata, kerb, rumput pangkas sebagai jalur lepas, papan pembatas rendah, tenda paddock
-  touring: { nama: 'Touring', ket: 'Sirkuit aspal', aspal: 1, hw: 2.3, pembatas: 4.1, miring: .25, lat: 14, vMaks: 21, rem: 9, aset: 'assets/', berkas: { 'tanah.webp': 'assets/drift/', 'tanah_n.jpg': 'assets/drift/' }, dasar: [.22, .04], batu: 0, spanduk: .45, ban: 0, umbul: 1,
+  touring: { nama: 'Klasik', ket: 'Sirkuit Klasik', aspal: 1, hw: 2.3, pembatas: 4.1, miring: .25, lat: 14, vMaks: 21, rem: 9, aset: 'assets/', berkas: { 'tanah.webp': 'assets/drift/', 'tanah_n.jpg': 'assets/drift/' }, dasar: [.22, .04], batu: 0, spanduk: .45, ban: 0, umbul: 1,
     P: [[-30,25],[-14,25],[2,25],[16,25],[27,24.2],[35.5,19],[37.5,10.5],[31.5,3],[21,1.2],[11.5,4.5],[3,10.5],[-7,13],[-16.5,10],[-19.5,1.5],[-13,-5.5],[-2,-7.5],[10,-8.6],[22,-9.6],[33,-12.5],[38.5,-20.5],[33.5,-29],[22,-31.5],[10,-28.5],[0,-21.5],[-10,-19],[-20,-23.5],[-31,-29.5],[-41,-27],[-45,-17.5],[-39.5,-9],[-34.5,-1],[-37.5,7.5],[-43.5,14],[-40.5,22.5]],
     fitur: () => [], jerami: [], batang: [],
     warna: { tanah: [.62, .63, .66], rumput: [.62, 1.0, .40], pekat: 1.0, helai: [[.07, .19, .02], [.12, .27, .035], [.22, .32, .07]], debu: [.3, .29, .28], bubuk: [2.1, 2.1, 2.16], daun: [[.85, 1.25, .7], [1.05, 1.3, .7]] }, rumput: { tinggi: .75, lebat: .9 },
@@ -26,6 +26,17 @@ const HASIL = {
     warna: { tanah: [1.12, .92, .74], rumput: [1.02, .84, .50], pekat: 1.0, helai: [[.26, .22, .05], [.36, .29, .08], [.55, .42, .17]], debu: [.42, .22, .115], bubuk: [.62, .38, .23], daun: [[.72, .86, .62], [1.02, .98, .6]] }, rumput: { tinggi: 1.9, lebat: 1.15 },
     flora: [{ t: 'akasia', n: 30, jr: 7, s: [.75, 1.3], hindar: 2.4 }, { t: 'semak', n: 90, jr: 1.6, s: [.6, 1.4], hindar: 1.0 }], rayap: 16,
     satwa: [['gajah', 4, 27.5, 5, 5, 2.2], ['jerapah', 4, -34, 1.5, 6, 3], ['zebra', 8, 10, -19, 10, 4.5], ['banteng', 5, -30, -17, 6, 5], ['rusa', 9, 3, 1, 7, 4], ['rusa', 5, -36, 17.5, 5, 2], ['zebra', 4, -10, 17.5, 9, 3], ['burung', 9, 24, 8, 22, 8]], suara: 2 },
+  // dua sirkuit aspal lain: Kilat = lurusan panjang & tikungan cepat di padang savana; Liuk = tikungan rapat di tengah hutan
+  kilat: { nama: 'Kilat', ket: 'Sirkuit Kilat', aspal: 1, hw: 2.4, pembatas: 4.2, miring: .3, lat: 14, vMaks: 21, rem: 9, aset: 'assets/savana/', berkas: { 'tanah.webp': 'assets/drift/', 'tanah_n.jpg': 'assets/drift/' }, dasar: [.22, .04], batu: 0, spanduk: .4, ban: 0, umbul: 1,
+    P: [[-34,25],[-20,25],[-4,25],[12,25],[26,24.6],[36.5,20.5],[41,11],[40,0],[36,-10],[37.5,-20],[33.5,-29.5],[22,-32.5],[8,-31.5],[-6,-30],[-20,-31.5],[-33,-32],[-42.5,-26.5],[-45,-16.5],[-38.5,-8.5],[-26,-7],[-13,-10],[0,-15],[13,-15.5],[23,-10],[25.5,0],[19,8.5],[6,11],[-8,9],[-21,6.5],[-33,6.5],[-42.5,10.5],[-44,19]],
+    fitur: () => [], jerami: [], batang: [],
+    warna: { tanah: [.66, .63, .60], rumput: [1.02, .84, .50], pekat: 1.0, helai: [[.26, .22, .05], [.36, .29, .08], [.55, .42, .17]], debu: [.34, .29, .23], bubuk: [2.0, 1.9, 1.75], daun: [[.72, .86, .62], [1.02, .98, .6]] }, rumput: { tinggi: .85, lebat: .8 },
+    flora: [{ t: 'akasia', n: 26, jr: 6, s: [.8, 1.3], hindar: 2.4 }], tunggul: 0, satwa: [], suara: 2 },
+  liuk: { nama: 'Liuk', ket: 'Sirkuit Liuk', aspal: 1, hw: 2.2, pembatas: 3.55, miring: .25, lat: 14, vMaks: 21, rem: 9, aset: 'assets/hutan/', berkas: { 'tanah.webp': 'assets/drift/', 'tanah_n.jpg': 'assets/drift/' }, dasar: [.22, .04], batu: 0, spanduk: .45, ban: 0, umbul: 1,
+    P: [[-30,25],[-14,25],[2,25],[16,25],[28,24.2],[35,19.5],[33,13.8],[25,12.6],[13,14.8],[4,13.2],[.5,7],[5.5,1.8],[16,2.2],[27,2.6],[37,.2],[40,-6.5],[33.5,-11.8],[22,-9.4],[11,-9.2],[5.5,-14.5],[11,-20.6],[22,-20],[32.5,-19.9],[38,-22.3],[39.3,-26.6],[36.8,-31],[31,-32.7],[20,-31.8],[6,-31],[-6,-27.5],[-10.5,-18],[-9,-6],[-12.5,5],[-21,11.5],[-28.5,7],[-26.5,-4],[-22.5,-15],[-26.5,-26],[-37,-28.5],[-43.5,-20],[-41,-8],[-39.5,4],[-43.5,14],[-40,22.5]],
+    fitur: () => [], jerami: [], batang: [],
+    warna: { tanah: [.56, .58, .61], rumput: [.72, 1.02, .52], pekat: 1.0, helai: [[.05, .14, .018], [.10, .22, .03], [.20, .27, .07]], debu: [.27, .27, .25], bubuk: [1.8, 1.85, 1.85], daun: [[.95, 1.22, .85], [1.3, 1.3, .8]] }, rumput: { tinggi: .8, lebat: .85 },
+    flora: [{ t: 'rimba', n: 84, jr: 3.4, s: [.8, 1.3], hindar: 2.4 }], tunggul: 0, satwa: [], suara: 1 },
 };
 export const URUT = Object.keys(HASIL), TREK_SEMUA = HASIL;
 const baca = () => { try { if (typeof process !== 'undefined' && process.env?.TREK) return process.env.TREK; } catch { } try { const q = new URLSearchParams(location.search).get('trek'); if (q) return q; } catch { } try { const t = JSON.parse(localStorage.getItem('laterit.v1') || '{}').trek; return t === 'drift' ? 'touring' : t; } catch { } };
