@@ -129,16 +129,16 @@ export function corakBodi(k, W = 1024) {
   // sisi: skala tegak .6 mengimbangi bentangan tekstur; kiri dibalik penuh supaya terbaca di kedua sisi
   const sisi = (t, z, v, s, w, garisT, wg = '#fff') => { for (const e of [1, 0]) { g.save(); g.translate(X(z), V(e ? v : 1 - v)); g.scale(e ? -1 : 1, e ? -.6 : .6); g.font = `italic 900 ${s * px}px ${F}`; if (garisT) { g.lineWidth = garisT * px; g.strokeStyle = wg; g.strokeText(t, 0, 0); } g.fillStyle = w; g.fillText(t, 0, 0); g.restore(); } };
   if (k.surya) {
-    sisi('07', .004, .118, 128, k.a, 15, k.b); sisi('LATERIT', -.082, .06, 25, '#fff');
+    sisi('07', .004, .118, 128, k.a, 15, k.b); sisi('PRECISION', -.082, .06, 20, '#fff');
     // kap: separuh matahari, separuh bulan
     g.save(); g.translate(X(.128), V(.5)); g.scale(1, .5); const r = 74 * px; g.save(); g.beginPath(); g.rect(-2 * r, -2 * r, 4 * r, 2 * r); g.clip(); g.fillStyle = '#ff7a00'; g.beginPath(); for (let i = 0; i <= 96; i++) { const a = i / 96 * 6.2832, q = r * (1.24 + .2 * Math.sin(a * 12)); g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); g.fillStyle = '#ffd000'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.fillStyle = '#d23c00'; g.beginPath(); g.ellipse(r * .22, -r * .42, r * .17, r * .1, 0, 0, 7); g.fill(); g.lineWidth = 7 * px; g.strokeStyle = '#d23c00'; g.beginPath(); g.arc(r * .05, 0, r * .55, 3.3, 4.3); g.stroke(); g.restore();
     g.save(); g.beginPath(); g.rect(-2 * r, 0, 4 * r, 2 * r); g.clip(); g.fillStyle = k.b; g.beginPath(); g.arc(0, 0, r * 1.36, 0, 7); g.fill(); g.fillStyle = '#eef3ff'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.fillStyle = '#b9c8ee'; for (const [x, y, q] of [[-.45, .4, .16], [.5, .55, .12], [-.05, .78, .1], [.72, .22, .08]]) { g.beginPath(); g.arc(x * r, y * r, q * r, 0, 7); g.fill(); } g.fillStyle = k.b; g.beginPath(); g.ellipse(r * .22, r * .42, r * .17, r * .06, 0, 0, 7); g.fill(); g.lineWidth = 7 * px; g.strokeStyle = k.b; g.beginPath(); g.arc(r * .05, 0, r * .55, 2, 2.95); g.stroke(); g.restore(); g.strokeStyle = '#101a4a'; g.lineWidth = 4 * px; g.beginPath(); g.arc(0, 0, r, 0, 7); g.moveTo(-r, 0); g.lineTo(r, 0); g.stroke(); g.restore();
     g.save(); g.translate(X(-.045), V(.5)); g.rotate(Math.PI / 2); g.scale(1, 1.9); g.font = `italic 900 ${80 * px}px ${F}`; g.lineWidth = 11 * px; g.strokeStyle = '#fff'; g.strokeText('07', 0, 0); g.fillStyle = k.b; g.fillText('07', 0, 0); g.restore();
   } else {
-  sisi('LATERIT', -.008, .137, 76, k.t, 11); sisi('BRUSHLESS', -.026, .058, 35, '#fff', 5, k.b);
-  g.save(); g.translate(X(.0), V(.5)); g.rotate(Math.PI / 2); g.scale(1, 1); g.font = `italic 900 ${17 * px}px ${F}`; g.fillStyle = '#fff'; g.fillText('LATERIT', 0, 6 * px); g.restore();
+  sisi('PRECISION', -.008, .137, 60, k.t, 11); sisi('BRUSHLESS', -.026, .058, 35, '#fff', 5, k.b);
+  g.save(); g.translate(X(.0), V(.5)); g.rotate(Math.PI / 2); g.scale(1, 1); g.font = `italic 900 ${14 * px}px ${F}`; g.fillStyle = '#fff'; g.fillText('PRECISION', 0, 6 * px); g.restore();
   }
   // sayap: terbaca dari belakang
-  const y0 = .855 * H; g.fillStyle = '#141518'; g.fillRect(0, y0, W, H - y0); g.fillStyle = k.a; g.fillRect(W * .19, y0, W * .62, H); g.save(); g.translate(W / 2, .925 * H); g.scale(1, .55); g.font = `italic 900 ${92 * px}px ${F}`; g.lineWidth = 12 * px; g.strokeStyle = '#fff'; g.strokeText('LATERIT', 0, 0); g.fillStyle = k.t; g.fillText('LATERIT', 0, 0); g.restore();
+  const y0 = .855 * H; g.fillStyle = '#141518'; g.fillRect(0, y0, W, H - y0); g.fillStyle = k.a; g.fillRect(W * .19, y0, W * .62, H); g.save(); g.translate(W / 2, .925 * H); g.scale(1, .55); g.font = `italic 900 ${76 * px}px ${F}`; g.lineWidth = 12 * px; g.strokeStyle = '#fff'; g.strokeText('PRECISION', 0, 0); g.fillStyle = k.t; g.fillText('PRECISION', 0, 0); g.restore();
   return c;
 }

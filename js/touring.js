@@ -25,11 +25,11 @@ function roda(M, bone, s, g, blk) {
 // lembar stiker 1024x512, latar tembus pandang: pola cat di bawahnya dihitung di shader
 export function kulit(k) {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d'), F = "'Saira Condensed','Arial Narrow',sans-serif", teks = (t, x, y, px, w, warna, rata = 'center') => { g.fillStyle = warna; g.font = `italic 800 ${px}px ${F}`; g.textAlign = rata; g.textBaseline = 'middle'; g.fillText(t, x, y, w); }, jajar = (x, y, w, h, m, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x + m, y); g.lineTo(x + w, y); g.lineTo(x + w - m, y + h); g.lineTo(x, y + h); g.fill(); };
-  teks('LATERIT + PERFORMANCE', 512, 52, 92, 860, k.id === 'lb' && k.pola[0] === 0 ? '#ffffff' : k.c); g.fillStyle = '#0a0a0c'; g.fillRect(2, 100, 580, 60); teks('LATERIT RACING', 282, 131, 48, 500, '#f2f4f6'); g.fillStyle = '#f4f3ea'; g.fillRect(596, 100, 272, 92); teks(`LTR ${k.no}`, 732, 148, 74, 230, '#15171a');
+  teks('PRECISION RACING', 512, 52, 92, 860, k.id === 'lb' && k.pola[0] === 0 ? '#ffffff' : k.c); g.fillStyle = '#0a0a0c'; g.fillRect(2, 100, 580, 60); teks('PRECISION RACING', 282, 131, 48, 500, '#f2f4f6'); g.fillStyle = '#f4f3ea'; g.fillRect(596, 100, 272, 92); teks(`PRC ${k.no}`, 732, 148, 74, 230, '#15171a');
   // papan nomor: bidang putih miring, garis aksen, angka hitam
   jajar(8, 204, 288, 192, 34, '#0b0c0f'); jajar(16, 210, 272, 180, 32, '#fbfbf8'); jajar(16, 362, 272 - 5, 28, 5, k.b === '#0d0f12' || k.b === '#0a0d18' ? k.a : k.b); teks(k.no, 150, 290, 178, 220, '#0b0c0f'); teks('RC TOURING', 146, 377, 25, 200, '#ffffff');
-  g.fillStyle = '#0c0d10'; g.fillRect(304, 196, 720, 98); jajar(312, 200, 700, 8, 3, k.pola[0] ? k.c : k.a); teks('LATERIT RACING', 665, 251, 88, 680, '#f4f6f8');   // sayap
+  g.fillStyle = '#0c0d10'; g.fillRect(304, 196, 720, 98); jajar(312, 200, 700, 8, 3, k.pola[0] ? k.c : k.a); teks('PRECISION RACING', 665, 251, 88, 680, '#f4f6f8');   // sayap
   // tumpukan sponsor & bendera
   g.fillStyle = '#d8101c'; g.fillRect(420, 306, 66, 22); g.fillStyle = '#ffffff'; g.fillRect(420, 328, 66, 22); [['3S LIPO', 374], ['BAN SPONS', 414], ['OLI PEREDAM', 454], ['TANAH AIR', 492]].forEach(([t, y]) => teks(t, 460, y, 41, 280, k.t));
-  if (!k.pola[0]) jajar(622, 406, 396, 98, 40, k.b); teks('LATERIT', 820, 457, 92, 300, k.pola[0] ? k.t : '#ffffff'); g.fillStyle = k.a; g.fillRect(6, 410, 292, 96); teks(k.no, 150, 460, 96, 200, k.t); return cv;
+  if (!k.pola[0]) jajar(622, 406, 396, 98, 40, k.b); teks('PRECISION', 820, 457, 92, 300, k.pola[0] ? k.t : '#ffffff'); g.fillStyle = k.a; g.fillRect(6, 410, 292, 96); teks(k.no, 150, 460, 96, 200, k.t); return cv;
 }

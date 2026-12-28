@@ -11,7 +11,7 @@ import { siapTata, pasangTata, tampilkan } from './tata.js';
 import { buatKejar } from './kejar.js'; import { lewat, AWAL, fmt3 } from './waktu.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => v < a ? a : v > b ? b : v, J = D.jalur, sr = new Suara(), Q = new URLSearchParams(location.search), UJI = Q.has('uji');
 // ---- pengaturan
-const CFG = { kendali: 'tombol', warna: 0, tegangan: 'sport', lawan: 'santai', kamera: 0, sens: 1, expo: .35, dual: 1, trim: 0, tsm: 0, penuh: true, trek: 'sirkuit', tanah: 'sirkuit', cat: 0, kidal: false, mutu: 'auto', tata: {}, tembus: 1, suara: true, rekor: 0 };
+const CFG = { kendali: 'tombol', warna: 0, tegangan: 'sport', lawan: 'santai', kamera: 0, sens: 1, expo: .35, dual: 1, trim: 0, tsm: 0, penuh: true, trek: 'sirkuit', tanah: 'sirkuit', cat: 2, kidal: false, mutu: 'auto', tata: {}, tembus: 1, suara: true, rekor: 0 };
 try { Object.assign(CFG, JSON.parse(localStorage.getItem('laterit.v1') || '{}')); } catch { }
 if (CFG.corakV !== 2) { CFG.warna = 0; CFG.corakV = 2; }   // urutan corak berubah: mulai dari corak pertama
 if (CFG.tanpaBantu !== 1) { CFG.tsm = 0; CFG.tanpaBantu = 1; delete CFG.bantu; }   // permintaan pemilik: mobil hanya berbelok bila pemain membelokkan
@@ -116,7 +116,7 @@ function antena(m, dt) {
   for (let k = 0; k < 2; k++) { const b = k * 2, t = -(g[0] * R[b] + g[1] * R[3 + b] + g[2] * R[6 + b]); const n = 4, h = Math.min(dt, .05) / n; for (let i = 0; i < n; i++) { a.v[k] += (t * 1.5 - A[k] * 260 - a.v[k] * 5.5) * h; A[k] += a.v[k] * h; } }
   if (R[4] < .1) { const s = A[1] > 0 ? 1 : -1; A[1] += (s * .3 - A[1]) * Math.min(1, dt * 12); } const l = Math.hypot(A[0], A[1]), mx = R[4] < .1 ? .3 : .17; if (l > mx) { A[0] *= mx / l; A[1] *= mx / l; a.v[0] *= .5; a.v[1] *= .5; }
 }
-const VERSI = 19; $('versi').textContent = 'Versi ' + VERSI; $('kredit').hidden = !ASPAL;
+const VERSI = 20; $('versi').textContent = 'Versi ' + VERSI; $('kredit').hidden = !ASPAL;
 // ---- lingkar utama
 function langkah(n) {
   for (let i = 0; i < n; i++) { const a = aktif(); if (i % 8 === 0 && (mode === 'balap' || mode === 'selesai')) { for (const p of pilot) p.kemudi(DT * 8, a); if (mode === 'selesai') { if (!P.auto) P.auto = new Pilot(P, .6); P.auto.kemudi(DT * 8, a); } } for (const m of a) m.langkah(); for (let x = 0; x < a.length; x++) for (let y = x + 1; y < a.length; y++) senggol(a[x], a[y]); }
