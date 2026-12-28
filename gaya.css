@@ -115,3 +115,6 @@ h1{font-size:0;line-height:0}h1 img{display:block;width:min(400px,46vw,92vh);hei
 #hud:has(~#ruangP.on){opacity:0!important;visibility:hidden}
 @media(orientation:landscape) and (max-height:480px){#ruangP{width:min(620px,calc(100vw - 28px))}}
 #hUrut small{display:block;font-size:13px;line-height:1.1;color:#bcc2cb}#hUrut small.cepat{color:#d7a4ff}#hUrut li span:last-child{text-align:right}
+/* tombol musik di menu */
+#menu header #bMusik{pointer-events:auto}#bMusik{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;margin-top:6px;font-size:15px;background:#0b0c0fb8;border-radius:7px;width:max-content}#bMusik svg{width:18px;height:18px;fill:currentColor}#bMusik[data-k=siap],#bMusik[data-k=gagal]{background:var(--kuning);color:#0b0c0f}#bMusik[data-k=mati]{opacity:.75}
+@media(orientation:portrait){#menu header #bMusik{position:absolute;right:calc(24px + var(--k));top:calc(46px + var(--a));margin:0}}

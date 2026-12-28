@@ -5,7 +5,8 @@ import { T } from './trek.js';
 export class Suara {
   constructor() { this.on = true; this.c = null; }
   mulai() {
-    if (this.c) { if (this.c.state !== 'running') this.c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.c = new A(); const m = this.m = c.createGain(); m.gain.value = this.on ? .8 : 0; const k = c.createDynamicsCompressor(); m.connect(k); k.connect(c.destination);
+    if (this.c) { if (this.c.state !== 'running') this.c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { }   // iPhone: tetap bersuara walau tombol senyap di samping aktif
+    const c = this.c = new A(); const m = this.m = c.createGain(); m.gain.value = this.on ? .8 : 0; const k = c.createDynamicsCompressor(); m.connect(k); k.connect(c.destination);
     const n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.n = n;
     this.motor = [0, 1, 2, 3].map(i => this.buatMotor(i ? .5 : 1)); const s = c.createBufferSource(); s.buffer = n; s.loop = true; const f = this.fTanah = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .7; f.frequency.value = 500; const g = this.gTanah = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(m); s.start();
     const a = c.createBufferSource(); a.buffer = n; a.loop = true; a.playbackRate.value = .5; const af = c.createBiquadFilter(); af.type = 'lowpass'; af.frequency.value = 420; const ag = c.createGain(); ag.gain.value = .022; a.connect(af); af.connect(ag); ag.connect(m); a.start(); c.resume();
