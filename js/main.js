@@ -116,7 +116,7 @@ function antena(m, dt) {
   for (let k = 0; k < 2; k++) { const b = k * 2, t = -(g[0] * R[b] + g[1] * R[3 + b] + g[2] * R[6 + b]); const n = 4, h = Math.min(dt, .05) / n; for (let i = 0; i < n; i++) { a.v[k] += (t * 1.5 - A[k] * 260 - a.v[k] * 5.5) * h; A[k] += a.v[k] * h; } }
   if (R[4] < .1) { const s = A[1] > 0 ? 1 : -1; A[1] += (s * .3 - A[1]) * Math.min(1, dt * 12); } const l = Math.hypot(A[0], A[1]), mx = R[4] < .1 ? .3 : .17; if (l > mx) { A[0] *= mx / l; A[1] *= mx / l; a.v[0] *= .5; a.v[1] *= .5; }
 }
-const VERSI = 24; $('versi').textContent = 'Versi ' + VERSI; $('kredit').hidden = !ASPAL;
+const VERSI = 25; $('versi').textContent = 'Versi ' + VERSI; $('kredit').hidden = !ASPAL;
 // ---- lingkar utama
 function langkah(n) {
   for (let i = 0; i < n; i++) { const a = aktif(); if (i % 8 === 0 && (mode === 'balap' || mode === 'selesai')) { for (const p of pilot) p.kemudi(DT * 8, a); if (mode === 'selesai') { if (!P.auto) P.auto = new Pilot(P, .6); P.auto.kemudi(DT * 8, a); } } for (const m of a) m.langkah(); for (let x = 0; x < a.length; x++) for (let y = x + 1; y < a.length; y++) senggol(a[x], a[y]); }
@@ -137,6 +137,7 @@ function sajikan(dt) {
   const a = aktif(), asli = a.map(m => m.p); if (!jedaOn) for (const m of a) m.p = m.p.map((q, i) => q + m.v[i] * acc);
   // (posisi digeser ke antara dua langkah fisika supaya gerak tidak tersendat)
   for (const m of a) { m.roda.forEach((r, i) => { r.pL += clamp(r.L - r.pL, -dt * 3, dt * 3); m.mekar[i] = Math.min(.15, Math.abs(r.om) ** 2 * (ASPAL ? 0 : 6.5e-7)); }); m.bara = clamp((m.bara || 0) + dt * (m.gas < 0 && m.vf > 2 ? m.vf * .16 : -.8), 0, 1); tulang(m, m.T); }
+  if (ASPAL) { P.diKerb = 0; for (const r of P.roda) if (r.kontak) P.diKerb += D.diKerb(P.p[0] + P.R[0] * r.sx * .09 + P.R[2] * r.sz * .129, P.p[2] + P.R[6] * r.sx * .09 + P.R[8] * r.sz * .129) / 2; }
   kamera(dt); if (!jedaOn && mode !== 'muat') { if (mode !== 'menu') for (const m of a) emisi(m, dt); gerakDebu(dt); }
   P.sembunyi = false; const hn = mode === 'bebas' && K.hantu; if (hn) tulang(hn, hn.T); R.gambar(kam, hn ? [...a, hn] : a, debuN, waktu); sr.perbarui(a, kam, !jedaOn && mode !== 'menu', kawanan); a.forEach((m, i) => { m.p = asli[i]; });
 }

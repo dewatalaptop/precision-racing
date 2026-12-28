@@ -3,10 +3,10 @@ import { tanah, permukaan, benda, latDi, PAGAR } from './dunia.js';
 import { T as TR, ASPAL } from './trek.js';
 export const DT = 1 / 480;
 // Ukuran mengikuti kelas stadium truck 4x4 1/10: panjang ±48 cm, lebar 33 cm, jarak sumbu 29,5 cm, 2,32 kg, ban Ø114 mm
-export const SPEK = ASPAL ? { m: 1.5, I: [.012, .0145, .0042], tx: .0895, tz: .1285, r: .0335, yTop: .0185, Lmax: .0268, k: 540, cb: 9, cr: 14, Iw: .000026, Id: .00005, kunci: .42, vmax: 22, P: 360, F: 17.5, y0: .037, stab: 210, tekan: .022, puncak: [.125, .105], lentur: .055 }   // touring 1/10 penggerak 4 roda: ban karet di aspal, rendah, kaku
-  : { tekan: .012, y0: .068, stab: 55, m: 2.32, I: [.05, .055, .03], tx: .134, tz: .1475, r: .057, yTop: .022, Lmax: .062, k: 175, cb: 10, cr: 14, Iw: .00018, Id: .0002, kunci: .52, vmax: 18.5, P: 760, F: 46 };
+export const SPEK = ASPAL ? { m: 1.5, rem: 1.55, I: [.014, .021, .0046], tx: .0895, tz: .1285, r: .0335, yTop: .0185, Lmax: .0288, k: 420, cb: 9, cr: 14, Iw: .000026, Id: .00005, kunci: .42, vmax: 22, P: 360, F: 17.5, y0: .037, stab: 90, tekan: .022, puncak: [.125, .105], lentur: .055 }   // touring 1/10 penggerak 4 roda: ban karet di aspal, rendah, kaku
+  : { rem: 1.55, tekan: .012, y0: .068, stab: 55, m: 2.32, I: [.05, .055, .03], tx: .134, tz: .1475, r: .057, yTop: .022, Lmax: .062, k: 175, cb: 10, cr: 14, Iw: .00018, Id: .0002, kunci: .52, vmax: 18.5, P: 760, F: 46 };
 // ban karet licin touring di rumput: cengkeraman sekitar sepertiga aspal, dan rumput menyeret bodi rendah makin kuat saat makin kencang
-export const RUMPUT = { mu: .4, seret: .1, laju: .06, maks: .7, putar: 3 };
+export const RUMPUT = { mu: .4, seret: .1, laju: .075, maks: .85, putar: 3 };
 const G = 9.81, ORI = [[1, 1], [-1, 1], [1, -1], [-1, -1]];   // +x = kiri, +z = depan
 const LAMBUNG = ASPAL ? [[.075, -.025, .19], [-.075, -.025, .19], [.075, -.025, -.19], [-.075, -.025, -.19], [0, -.02, .21], [.06, .085, .02], [-.06, .085, .02], [.06, .085, -.07], [-.06, .085, -.07], [.08, .06, -.2], [-.08, .06, -.2], [.095, .02, 0], [-.095, .02, 0], [0, -.02, -.21]] : [[.06, -.022, .2], [-.06, -.022, .2], [.07, -.033, -.18], [-.07, -.033, -.18], [0, .0, .232], [.055, .1, -.02], [-.055, .1, -.02], [.055, .1, -.07], [-.055, .1, -.07], [.088, .1, -.235], [-.088, .1, -.235], [.1, .02, 0], [-.1, .02, 0], [0, -.013, -.256]];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -49,7 +49,7 @@ export class Mobil {
     const lim = Math.min(S.F * (.55 + .45 * this.setir.profil), S.P * (this.setir.sel || 1) ** 1.6 / Math.max(3, Math.abs(rata) * S.r)) * S.r;
     if (g > 0) Td = clamp((g * oMax - rata) * .05, -.05, lim * Math.min(1, g * 1.6));
     else if (this.esc === 'mundur') Td = clamp((g * oMax * .45 - rata) * .03, -lim * .6, .05);
-    else if (g < 0) Tb = -g * 1.55; else Tb = this.setir.drag;
+    else if (g < 0) Tb = -g * S.rem; else Tb = this.setir.drag;
     this.beban = Math.abs(Td) / (S.F * S.r); this.energi += Math.abs(Td * rata) * dt * 1.25 + dt * 3;
     let nk = 0, nR = 0;
     for (let i = 0; i < 4; i++) {

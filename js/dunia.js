@@ -101,14 +101,17 @@ const bil = (A, x, z) => { let u = (x + HALF) / CELL, v = (z + HALF) / CELL; u =
 export const tinggiDi = (x, z) => bil(tinggi, x, z);
 const sel = (x, z) => clamp(Math.round((z + HALF) / CELL), 0, N - 1) * N + clamp(Math.round((x + HALF) / CELL), 0, N - 1);
 export const latDi = (x, z) => lat[sel(x, z)] > 90 ? 99 : bil(lat, x, z);
+export const GERIGI = { t: .003, f: 26 };   // tinggi (m) dan kerapatan gerigi kerb, gelombang ±24 cm
 // permukaan untuk fisika: tanah + pipa + tekstur kasar halus
 export function tanah(x, z) {
   let h = bil(tinggi, x, z); const o = sel(x, z), l0 = Math.abs(lat[o]);
   if (pp[o] && l0 > HW - .2 && l0 < HW + .2) { const d = Math.abs(bil(lat, x, z)) - HW, q = PIPE_R * PIPE_R - d * d; if (q > 0) h += Math.sqrt(q) + .012; }
+  if (T.aspal && kerb[o] && l0 > HW - .2 && l0 < HW + .45) { const l = Math.abs(bil(lat, x, z)); h += GERIGI.t * clamp((l - HW + .03) * 12, 0, 1) * clamp((HW + .42 - l) * 8, 0, 1) * (.5 + .5 * Math.sin(bil(sepanjang, x, z) * GERIGI.f)); }   // gerigi kerb: terasa di suspensi, sedikit mengurangi cengkeraman
   if (T.aspal) return l0 > HW + .3 ? h + (noise(x * 9, z * 9) - .5) * .014 * Math.min(1, (l0 - HW - .3) * 3) : h; /* rumput bergelombang halus, aspal rata */
   return h + (l0 > HW + .25 ? (noise(x * 9, z * 9) - .5) * .02 : (noise(x * 7, z * 7) - .5) * .005);
 }
 // 0 lintasan padat, 1 tanah gembur, 2 rumput. Aspal: batasnya persis tepi yang digambar di gl.js (kerb sedikit lebih lebar), sesudah itu langsung rumput
+export const diKerb = (x, z) => { if (!kerb || !kerb[sel(x, z)]) return 0; const l = Math.abs(bil(lat, x, z)); return l > HW && l < HW + .35 ? 1 : 0; };
 export const permukaan = T.aspal ? (x, z) => { const o = sel(x, z); return Math.abs(lat[o] > 90 ? 99 : bil(lat, x, z)) < HW + (kerb[o] ? .3 : .24) ? 0 : 2; } : (x, z) => { const a = Math.abs(lat[sel(x, z)]); return a < HW + .1 ? 0 : a < HW + .9 ? 1 : 2; };
 
 // ---- benda diam: {jenis,x,z,yaw,r,h,...}; r = jari-jari tabrakan
