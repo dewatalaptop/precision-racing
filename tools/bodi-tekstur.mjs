@@ -2,13 +2,13 @@
 // Dasar (CC BY 4.0): "Koenigsegg Agera RS" karya RongstadJ, "Red Bull Racing (detached tyres)" karya Jan Esch. Logo dihapus, disederhanakan, bayangan sela (AO) dipanggang per titik.
 // Satuan keluaran: meter RC x 100000, titik nol = tengah jarak sumbu; roda disimpan terhadap porosnya sendiri. Tulang: 0 bodi, 1-4 roda, 5-8 porok (urutan ORI: kiri depan, kanan depan, kiri belakang, kanan belakang).
 import fs from 'fs'; import zlib from 'zlib'; import { bacaGlb } from './glb.mjs'; import { MeshoptSimplifier as MS } from '../../glb-ringan/node_modules/meshoptimizer/index.js';
-await MS.ready; const sel = JSON.parse(fs.readFileSync('assets/raw/sel.json')), selF = JSON.parse(fs.readFileSync('assets/raw/sel-f1.json')), clamp = (v, a, b) => v < a ? a : v > b ? b : v, PI = Math.PI;
+await MS.ready; const sel = JSON.parse(fs.readFileSync('assets/raw/sel.json')), selF = JSON.parse(fs.readFileSync('assets/raw/sel-f1.json')), selH = JSON.parse(fs.readFileSync('assets/raw/sel-huayra.json')), clamp = (v, a, b) => v < a ? a : v > b ? b : v, PI = Math.PI;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], sil = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], tit = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nor = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 // kelas bahan: 0 cat bertekstur, 1 ban bertekstur, 2 bagian bertekstur tanpa kilap cat, 3 karet polos, 4 hitam, 5 abu logam, 6 lampu, 7 lampu rem, 8 cakram (membara saat mengerem), 9 karbon kilap
 const BIASA = { FrontTire: 3, BackTire: 3, FrontBrakePad: 8, BackBrakePad: 8, CarBottom: 4, SideVent: 4, FrontSideVent: 4, FrontVent: 4, Frontventlarge: 4, Windshieldwiper: 4, RearLight: 7, FrontRim: 2, BackRim: 2, FrontBrakeCaliper: 2, BackBrakeCaliper: 2 };
 // ---- bagian tambahan; satuan milimeter RC, y dari aspal, +x kiri, +z depan
 function perkakas(S) {
-  const F = [], uv = ([x, y, w, h], a, b) => [(x + .5 + a * (w - 1)) / 2048, (y + .5 + (1 - b) * (h - 1)) / 1024], cat = uv(S.cat, .5, .5), hitam = uv(S.hitam, .5, .5), warna = b => b === 0 ? cat : hitam;
+  const F = [], uv = ([x, y, w, h = w], a, b) => [(x + .5 + a * (w - 1)) / 2048, (y + .5 + (1 - b) * (h - 1)) / 1024], cat = uv(S.cat, .5, .5), hitam = uv(S.hitam, .5, .5), warna = b => b === 0 ? cat : hitam;
   const seg = (P, N, b, U, tl = 0) => F.push({ P: P.map(p => p.map(v => v / 1000)), N, U: U || P.map(() => warna(b)), b, tl });
   const poli = (P, n, b, tl) => { for (let i = 1; i < P.length - 1; i++) seg([P[0], P[i], P[i + 1]], [n, n, n], b, null, tl); };
   // lempeng: garis tepi P digeser setebal t (vektor)
@@ -41,6 +41,30 @@ function gtKit(H, R) {
   lempeng([[-52, 13, 214], [-46, 13, 214], [-46, 9, 228], [-52, 9, 228]], [0, 1.4, 0], 7); lempeng([[46, 22, -196], [52, 22, -196], [52, 19, -212], [46, 19, -212]], [0, 1.4, 0], 7);   // tali derek
   R.forEach((c, w) => { const s = w % 2 ? -1 : 1; cincin(c.map(v => v * 1000), s, [[21.3, 11.2], [23.6, 12.6], [24.6, 12.4]], 0, 2 * PI, 30, 0, 1 + w); cincin(c.map(v => v * 1000), s, [[4.2, 8], [4, 12.5], [2.4, 13], [2.2, 10]], 0, 2 * PI, 10, 9, 1 + w); });
 }
+// kelengkapan versi R (buatan sendiri): corong atap + sirip hiu, sayap besar, spatbor lebar, bibir depan, rok samping, sirip bawah belakang, mur tengah
+function huayraKit(H, R) {
+  const { lempeng, sayap, airfoil, cincin, poli } = H, m2 = f => { f(1); f(-1); };
+  m2(s => { for (const [z, y, b] of [[128.5, 29.4, 0], [-128.5, 30.5, 2]]) { cincin([0, y, z], s, [[34.5, 80], [34.5, 97 + b], [36.5, 98.6 + b], [40, 97.4 + b], [45, 92.5 + b], [50, 84]], -.1, PI + .1, 24, [9, 9, 0, 0, 0]); }
+    // kisi pembuang udara di atas spatbor depan
+    for (let i = 0; i < 4; i++) lempeng([[s * 64, 78.5 - i * .9, 118 - i * 7], [s * 84, 73 - i * .9, 118 - i * 7], [s * 84, 75.5 - i * .9, 113 - i * 7], [s * 64, 81 - i * .9, 113 - i * 7]], [0, 1, 0], 9);
+    // rok samping dua tingkat dengan sirip tegak
+    lempeng([[s * 78, 3.5, 90], [s * 101, 3.5, 82], [s * 103, 3.5, -82], [s * 78, 3.5, -88]], [0, 2.6, 0], 9); lempeng([[s * 101, 6, -42], [s * 102.5, 6, -84], [s * 102.5, 25, -86], [s * 102, 21, -70]], [s * 1.5, 0, 0], 0, 9); lempeng([[s * 100, 6, 84], [s * 100, 6, 52], [s * 100, 13, 74], [s * 100, 14, 84]], [s * 1.4, 0, 0], 9);
+    // sirip hidung bertingkat & papan ujung bibir
+    for (const [y, k] of [[27, 0], [39, 3]]) lempeng([[s * 74, y - 4, 196 - k], [s * 95, y - 1, 178 - k], [s * 98, y + 5, 165 - k], [s * 80, y + 5, 165 - k]], [0, 1.3, 0], 9); lempeng([[s * 98, 3.5, 160], [s * 98, 3.5, 200], [s * 98, 17, 187], [s * 98, 21, 160]], [s * 1.5, 0, 0], 0, 9);
+    // tiang & papan ujung sayap yang turun ke spatbor belakang
+    lempeng([[s * 33, 71, -158], [s * 33, 112, -186], [s * 33, 112, -206], [s * 33, 71, -178]], [1.8, 0, 0], 9);
+    lempeng([[s * 95, 84, -160], [s * 95, 104, -172], [s * 95, 127, -180], [s * 95, 133, -232], [s * 95, 122, -243], [s * 95, 100, -232], [s * 95, 78, -196]], [s * 1.8, 0, 0], 0, 9);
+    for (const x of [14, 34, 54, 74]) lempeng([[s * x, 4.5, -160], [s * x, 4.5, -212], [s * x, 25, -203], [s * x, 20, -160]], [1.4, 0, 0], 9);
+    lempeng([[s * 40, 4, 214], [s * 46, 4, 214], [s * 46, 13, 226], [s * 40, 13, 226]], [0, 1.4, 0], 7); });
+  const dp = []; for (let i = 0; i <= 16; i++) { const x = -99 + i * 198 / 16; dp.push([x, 3.5, 233 - 30 * Math.abs(x / 99) ** 2.2]); } lempeng([[-99, 3.5, 150], ...dp, [99, 3.5, 150]], [0, 2.6, 0], 9);
+  lempeng([[-80, 9, -150], [80, 9, -150], [72, 15, -206], [-72, 15, -206]], [0, 1.4, 0], 9);
+  sayap(airfoil(-180, 113, 40, .11, .10, .07), -95, 95, 9, 0, 6); sayap(airfoil(-216, 121, 18, .44, .10, .06), -95, 95, 0, 0, 1);
+  // corong udara atap menyempit menjadi sirip hiu sampai ke sayap
+  const K = [[40, 13, 98, 117.5], [28, 14.5, 101, 121], [6, 14, 101, 121], [-22, 11, 97, 117.5], [-52, 7, 92, 113], [-84, 2.6, 85, 110], [-100, 1.2, 82, 110]]; for (let i = 0; i < K.length - 1; i++) { const [z, w, a, b] = K[i], [Z, W, A, B] = K[i + 1], n = nor([0, z - Z, -(b - B)]); poli([[-w * .72, b, z], [w * .72, b, z], [W * .72, B, Z], [-W * .72, B, Z]], n, 0); m2(s => { const t = nor([s * (z - Z), 0, -(w - W)]), t2 = nor([s, .9, 0]); poli([[s * w, a, z], [s * w, b - 5, z], [s * W, B - 5, Z], [s * W, A, Z]], t, 0); poli([[s * w, b - 5, z], [s * w * .72, b, z], [s * W * .72, B, Z], [s * W, B - 5, Z]], t2, 0); }); }
+  poli([[-11.5, 100, 39], [11.5, 100, 39], [11.5, 112, 39.6], [8, 116, 39.6], [-8, 116, 39.6], [-11.5, 112, 39.6]], [0, 0, 1], 4); lempeng([[-.7, 99, 39.4], [.7, 99, 39.4], [.7, 117, 39.8], [-.7, 117, 39.8]], [0, 0, 1], 0);
+  lempeng([[-1, 82, -84], [-1, 110, -84], [-1, 111, -130], [-1, 117, -176], [-1, 113, -206], [-1, 76, -188], [-1, 78, -140]], [2, 0, 0], 0, 9);
+  R.forEach((c, w) => { const s = w % 2 ? -1 : 1, q = c.map(v => v * 1000), k = w > 1 ? 1.045 : 1; cincin(q, s, [[21.4 * k, 11.4 * (w > 1 ? 1.16 : 1)], [22.6 * k, 12.2 * (w > 1 ? 1.16 : 1)], [23.6 * k, 12 * (w > 1 ? 1.16 : 1)]], 0, 2 * PI, 30, 0, 1 + w); cincin(q, s, [[4, 6], [3.8, 11], [2.4, 11.6], [2.2, 9]], 0, 2 * PI, 10, 7, 1 + w); cincin(q, s, [[6, 1.4], [6, 2.4], [16.8, 2.4], [16.8, 1.4]], 0, 2 * PI, 22, 8, 1 + w); });
+}
 function f1Kit(H, R) {
   const { lempeng, cincin, bola, poli } = H, S = selF.stiker; bola([0, 78, 20], 11.6, S.helm, [.94, 1.04, 1.12]);
   bola([0, 62, 14], 17, selF.hitam, [1.05, .6, .7]);   // bahu pembalap
@@ -49,8 +73,14 @@ function f1Kit(H, R) {
   lempeng([[-3, 44, -206], [3, 44, -206], [3, 53, -206], [-3, 53, -206]], [0, 0, -2.4], 7); R.forEach((p, w) => { const s = w % 2 ? -1 : 1; cincin(p.map(v => v * 1000), s, [[6, 7.4], [6, 8.2], [16.6, 8.2], [16.6, 7.4]], 0, 2 * PI, 22, 8, 1 + w); const n0 = H.F.length; cincin(p.map(v => v * 1000), s, [[3.4, 12], [3.2, 16.6], [2, 17], [1.8, 14]], 0, 2 * PI, 8, 0, 1 + w); const m = H.uv(S.benderas, .5, .75); for (let i = n0; i < H.F.length; i++) H.F[i].U = [m, m, m]; });
 }
 const atas = (c, w, h, sel, n = [0, 1, .28], d = 22) => { const t = nor(n), r = [1, 0, 0]; return { c, r, u: sil(t, r), w, h, sel, d }; }, blkg = (c, w, h, sel, n, d = 20) => { const t = nor(n), r = [-1, 0, 0]; return { c, r, u: sil(t, r), w, h, sel, d }; };
-const Sa = sel.stiker, Sf = selF.stiker, pilahAgera = g => { const n = g.bahan.slice(4); if (n === 'HeadlightCover' || /Diff$/.test(n)) return null; const r = /^(Front|Back)(Tire|Rim|BrakePad)$/.exec(n), c = /BrakeCaliper$/.test(n); return { b: BIASA[n] ?? 0, sel: sel[n], roda: r ? 1 : c ? 5 : 0, dpn: n.startsWith('Front') }; };
+const Sa = sel.stiker, Sh = selH.stiker, Sf = selF.stiker, pilahAgera = g => { const n = g.bahan.slice(4); if (n === 'HeadlightCover' || /Diff$/.test(n)) return null; const r = /^(Front|Back)(Tire|Rim|BrakePad)$/.exec(n), c = /BrakeCaliper$/.test(n); return { b: BIASA[n] ?? 0, sel: sel[n], roda: r ? 1 : c ? 5 : 0, dpn: n.startsWith('Front') }; };
+// Huayra: ban, pelek, dan kaliper satu jaring -> dipilah menurut warna tekstur & jarak dari poros
+const kelasH = (n, u) => selH.kelas[n][clamp(Math.floor(u[1] * 128), 0, 127)][clamp(Math.floor(u[0] * 128), 0, 127)], pilahHuayra = g => { const n = g.bahan; if (n === 'pagani' || n === 'huayra') return null; const s = { sel: selH[n], roda: 0 };
+  if (n === 'tyres') return { ...s, b: 3, roda: 1, tri: (u, p) => { const dpn = p[2] > -40, k = kelasH(n, u), r = Math.hypot(p[1] - (dpn ? 27.2 : 28.3), p[2] - (dpn ? 77.96 : -160.08)); return { dpn, roda: k === 2 ? 5 : 1, b: k ? 2 : r > 19.5 ? 3 : 4 }; } };
+  if (n === 'backlight') return { ...s, b: 0, tri: u => ({ b: kelasH(n, u) === 2 ? 7 : 0 }) }; return { ...s, b: { grid: 4, back: 2, backmirrorbody: 9 }[n] ?? 0 }; };
 const MOBIL = {
+  huayra: { f: 'assets/raw/huayra/unleasharun-ccby.glb', dekat: 16500, jauh: 3400, zd: 77.96, zb: -160.08, skala: .257 / 238.04, S: selH, pilah: pilahHuayra, kit: huayraKit,
+    stiker: [...dua([106, 50, 6], 42, 32, Sh.panel, { d: 60 }), ...dua([14, 109, 8], 30, 8.2, Sh.s1, { d: 5 }), ...dua([104, 38, 45], 26, 5.2, Sh.s2, { d: 40 }), ...dua([106, 16, 0], 74, 10.4, Sh.merek, { d: 40 }), ...dua([100, 121, -206], 40, 7, Sh.s3, { d: 6 }), ...dua([100, 108, -204], 14, 9, Sh.benderas, { d: 6 }), ...dua([4, 99, -146], 50, 24, Sh.no, { d: 6 }), atas([0, 103, 62], 66, 6, Sh.kaca, [0, .8, .6]), blkg([0, 118, -200], 128, 17, Sh.merek, [0, 1, -.12], 12), atas([0, 121, 17], 15, 11, Sh.no, [0, 1, .05], 6), ...[1, -1].map(s => atas([s * 58, 70, 168], 32, 6, Sh.s4, [0, 1, .4]))] },
   'agera-gt': { f: 'assets/raw/agera/rongstadj-ccby.glb', dekat: 22000, jauh: 4600, zd: 124.7, zb: -128.5, skala: .1285 / 126.6, S: sel, pilah: g => g.bahan === 'Mat_Spoiler' ? null : pilahAgera(g), kit: gtKit,
     stiker: [...dua([110, 52, 12], 44, 34, Sa.panel, { d: 60 }), ...dua([102, 69, -46], 30, 7.6, Sa.s1, { d: 30 }), ...dua([102, 66.5, 58], 28, 5.6, Sa.s2, { d: 30 }), ...dua([112, 19.5, 8], 78, 11, Sa.merek, { d: 40 }), ...dua([106, 122, -218], 38, 6.4, Sa.s3, { d: 6 }), ...dua([106, 111, -220], 14, 9, Sa.benderas, { d: 6 }), atas([0, 73, 151], 36, 28, Sa.panel, [0, 1, .3]), atas([0, 104, 62], 72, 6.4, Sa.kaca, [0, .8, .6]), blkg([0, 126, -212], 130, 18, Sa.merekg, [0, 1, -.12], 12), atas([63, 72, 160], 30, 5.6, Sa.s4, [0, 1, .4]), atas([-63, 72, 160], 30, 5.6, Sa.s4, [0, 1, .4])] },
   agera: { f: 'assets/raw/agera/rongstadj-ccby.glb', dekat: 23000, jauh: 5000, zd: 124.7, zb: -128.5, skala: .1285 / 126.6, S: sel, pilah: pilahAgera },
@@ -59,9 +89,9 @@ const MOBIL = {
       atas([0, 69, 114], 17, 19, Sf.no, [0, 1, .1], 14), atas([56, 24, 222], 38, 8.6, Sf.merek, [0, 1, .45], 20), atas([-56, 24, 222], 38, 8.6, Sf.merek, [0, 1, .45], 20), blkg([0, 97, -186], 82, 12, Sf.sayap, [0, 1, -.3], 16)] } };
 for (const [nama, C] of Object.entries(MOBIL)) { if (process.argv[2] && !process.argv[2].split(',').includes(nama)) continue;
   const V = [], T = [], zt = (C.zd + C.zb) / 2, k = C.skala, poros = {}; let tanah = 1e9;
-  for (const g of bacaGlb(C.f)) { const c = C.pilah(g); if (!c) continue; const m = new Map(); if (c.roda && c.b !== 4) for (const p of g.P) tanah = Math.min(tanah, p[1]);
-    for (let i = 0; i < g.I.length; i += 3) { const t = g.I.slice(i, i + 3), cx = (g.P[t[0]][0] + g.P[t[1]][0] + g.P[t[2]][0]) / 3, w = (c.dpn ? 0 : 2) + (cx > 0 ? 0 : 1), tl = c.roda ? c.roda + w : 0;   // +x = kiri
-      T.push(t.map(q => { const kk = q + ',' + tl; if (!m.has(kk)) { m.set(kk, V.length); let u = g.U && c.b < 3 ? [g.U[q * 2], g.U[q * 2 + 1]] : [0, 0]; if (c.sel && c.b < 3) u = [(c.sel[0] + 1 + clamp(u[0], 0, 1) * (c.sel[2] - 2)) / 2048, (c.sel[1] + 1 + clamp(u[1], 0, 1) * (c.sel[2] - 2)) / 1024]; V.push({ p: [g.P[q][0] * k, g.P[q][1] * k, (g.P[q][2] - zt) * k], n: g.N[q], u: u.map(e => clamp(e, 0, 1)), b: c.b, tl }); } return m.get(kk); })); } }
+  for (const g of bacaGlb(C.f)) { const c0 = C.pilah(g); if (!c0) continue; let c = c0; const m = new Map(); if (c0.roda && c0.b !== 4) for (const p of g.P) tanah = Math.min(tanah, p[1]);
+    for (let i = 0; i < g.I.length; i += 3) { const t = g.I.slice(i, i + 3), cx = (g.P[t[0]][0] + g.P[t[1]][0] + g.P[t[2]][0]) / 3; if (c0.tri) c = { ...c0, ...c0.tri([0, 1].map(e => (g.U[t[0] * 2 + e] + g.U[t[1] * 2 + e] + g.U[t[2] * 2 + e]) / 3), [0, 1, 2].map(e => (g.P[t[0]][e] + g.P[t[1]][e] + g.P[t[2]][e]) / 3)) }; const w = (c.dpn ? 0 : 2) + (cx > 0 ? 0 : 1), tl = c.roda ? c.roda + w : 0;   // +x = kiri
+      T.push(t.map(q => { const kk = q + ',' + tl + ',' + c.b; if (!m.has(kk)) { m.set(kk, V.length); let u = g.U && c.b < 3 ? [g.U[q * 2], g.U[q * 2 + 1]] : [0, 0]; if (c.sel && c.b < 3) u = [(c.sel[0] + 1 + clamp(u[0], 0, 1) * (c.sel[2] - 2)) / 2048, (c.sel[1] + 1 + clamp(u[1], 0, 1) * (c.sel[2] - 2)) / 1024]; V.push({ p: [g.P[q][0] * k, g.P[q][1] * k, (g.P[q][2] - zt) * k], n: g.N[q], u: u.map(e => clamp(e, 0, 1)), b: c.b, tl }); } return m.get(kk); })); } }
   if (C.kiri) for (const v of V) v.u[0] *= .5;   // lembar F1 dilebarkan: tekstur asli di separuh kiri
   // poros roda = tengah kotak ban
   for (let w = 0; w < 4; w++) { const q = V.filter(v => v.tl === 1 + w && (v.b === 3 || v.b === 1)), a = [0, 1, 2].map(i => Math.min(...q.map(v => v.p[i]))), b = [0, 1, 2].map(i => Math.max(...q.map(v => v.p[i]))); poros[w] = { c: a.map((v, i) => (v + b[i]) / 2), r: (b[1] - a[1]) / 2, l: b[0] - a[0] }; }
