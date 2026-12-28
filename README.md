@@ -13,3 +13,12 @@ Balap mobil RC 4x4 skala 1/10 di browser. WebGL2 tanpa pustaka, tanpa build.
 
 ## Kejar waktu & papan dunia
 Hemat kuota: satu dokumen Firestore per trek berisi semua baris (maks. 300 pemain), disimpan di ponsel 10 menit (1 menit saat papan dibuka). `js/waktu.js` (rekaman hantu, sektor, medali), `js/kejar.js` (mode & layar papan), `js/awan.js` (login Google + Firestore). Bila fisika atau trek berubah sampai waktu lama tidak sebanding: naikkan `MUSIM` di `js/waktu.js`, tambah kelas baru di aturan Firestore, dan buat ulang hantu medali dengan `tools/hantu.mjs`. Uji: `tools/uji-kejar.cjs` (butuh emulator Firebase).
+
+## Main bareng (v28)
+
+Balapan 2 sampai 5 pemain, masing-masing di ponselnya. `js/bareng.js` (layar & aturan), `js/ruang.js` (jaringan), `js/paket.js` (isi pesan & tebakan gerak, bisa diuji di node).
+
+- Posisi mobil dikirim langsung antar ponsel (WebRTC, 20x per detik, 30 bita). Bila tidak bisa, lewat Firebase Realtime Database (maks. 8x per detik, paling banyak 2 kiriman menunggu jawaban).
+- Tiap ponsel menghitung mobilnya sendiri; mobil bisa saling ditembus. Jam semua ponsel disamakan ke jam server sebelum balapan.
+- Aturan database ada di `../flytap-game-config/database.rules.json`. Ruang dihapus saat pemain terakhir keluar.
+- Uji: `TREK=touring node tools/uji-paket.mjs`, `node tools/uji-bareng.cjs langsung|cadangan 3 nyata`, `node tools/uji-bareng-gangguan.cjs cadangan 3 nyata`, `node tools/uji-bareng-trek.cjs langsung 2 nyata`.
