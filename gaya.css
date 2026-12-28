@@ -95,3 +95,10 @@ h1{font-size:0;line-height:0}h1 img{display:block;width:min(400px,46vw,92vh);hei
 @media(orientation:portrait){#menu .isi{flex:none;max-height:53dvh}}
 #pTrek{display:grid;grid-template-columns:repeat(3,1fr)}#mbl .muat,#warna .muat{animation:kdm .5s infinite alternate}@keyframes kdm{to{opacity:.45}}
 #barisMobil,#barisWarna{display:grid;gap:5px}#barisMobil[hidden],#barisWarna[hidden]{display:none}#mbl button{padding:0 2px;font-size:15px;white-space:nowrap}.touring #warna{grid-template-columns:repeat(6,1fr)}.touring #warna button{border-radius:10px;background-origin:border-box!important}
+/* Pesan saat balapan tidak boleh menutupi lintasan: ia menempati tempat selisih waktu (#kw) di kiri atas dan bergantian dengannya, jadi tidak ada area baru yang tertutup di kamera mana pun. */
+#toast,#toast.baik{left:calc(14px + var(--s));top:calc(90px + var(--a));transform:none;max-width:calc(100vw - 148px);padding:3px 9px;margin-left:-4px;font-size:15px;line-height:1.2;text-align:left;background:#0b0c0f8c;color:var(--ink);text-shadow:0 1px 3px #000a}#toast.baik{color:var(--kuning)}
+#toast.on~#kw{visibility:hidden}#sektor i:empty{background:none}
+@media(orientation:portrait){.kejar #balap{max-width:none}#lap,#jarak{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 150px)}}
+@media(orientation:portrait) and (max-width:359px){#hud nav{gap:5px}#hud nav button{width:40px;height:44px;padding:9px;min-height:0}}
+@media(orientation:portrait) and (max-height:620px){#tele p{display:none}}
+@media(orientation:landscape){#peta{left:auto;right:calc(230px + var(--k));margin:0}#toast,#toast.baik{left:calc(188px + var(--s));top:calc(10px + var(--a));max-width:calc(100vw - 544px - var(--s) - var(--k))}.kejar #kw{left:calc(188px + var(--s));top:calc(10px + var(--a))}}
