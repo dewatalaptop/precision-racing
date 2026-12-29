@@ -38,8 +38,12 @@ export function kulit(k) {
 const BT = [[[1, 1, 1], .28, .28, 1], [[1, 1, 1], .8, 0, 5], [[1, 1, 1], .32, .25, 5], [KARET, .8, 0, 2], [hex('#0d0e10'), .6, 0, 0], [hex('#7d8086'), .35, .8, 0], [hex('#f4f8ff'), .1, 0, 3], [hex('#e0101a'), .12, 0, 4], [hex('#6d7076'), .4, .7, 6], [hex('#17181b'), .24, 0, 0]];
 export async function lembar(n) { const i = new Image(); i.src = `assets/touring/${n}.webp?v=2`; await i.decode(); return i; }
 export async function muat(nama) {
-  const u = `assets/touring/${nama}.bin?v=2`, b = await fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer(); }), [n, i0, i1] = new Uint32Array(b, 0, 3); let o = 12;
+  return urai(`assets/touring/${nama}.bin?v=2`, BT, YT);
+}
+// tambah(M, lod): bagian buatan kode yang ikut dalam satu jaring (roda bertapak, kaki-kaki, antena)
+export async function urai(u, BT, YT, tambah) {
+  const b = await fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer(); }), [n, i0, i1] = new Uint32Array(b, 0, 3); let o = 12;
   const p = new Int16Array(b, o, n * 3), t = new Uint16Array(b, o += n * 6, n * 2), I = [new Uint16Array(b, o += n * 4, i0), new Uint16Array(b, o + i0 * 2, i1)]; o += (i0 + i1) * 2; const nm = new Int8Array(b, o, n * 3), bh = new Uint8Array(b, o += n * 3, n), ao = new Uint8Array(b, o + n, n), tl = new Uint8Array(b, o + n * 2, n);
-  const buat = ix => { const M = new Mesh(), peta = new Int32Array(n).fill(-1); for (const i of ix) { if (peta[i] < 0) { const [c, r, m, j] = BT[bh[i]], g = Math.sqrt(ao[i] / 255), q = i * 3; M.rough = r; M.metal = m; M.kind = j; M.bone = tl[i]; peta[i] = M.v([p[q] / 1e5, p[q + 1] / 1e5 + (tl[i] ? 0 : YT), p[q + 2] / 1e5], [nm[q], nm[q + 1], nm[q + 2]], t[i * 2] / 65535, t[i * 2 + 1] / 65535, [c[0] * g, c[1] * g, c[2] * g]); } M.i.push(peta[i]); } return M.data(); };
-  return [buat(I[0]), buat(I[1])];
+  const buat = (ix, lod) => { const M = new Mesh(), peta = new Int32Array(n).fill(-1); for (const i of ix) { if (peta[i] < 0) { const [c, r, m, j] = BT[bh[i]], g = Math.sqrt(ao[i] / 255), q = i * 3; M.rough = r; M.metal = m; M.kind = j; M.bone = tl[i]; peta[i] = M.v([p[q] / 1e5, p[q + 1] / 1e5 + (tl[i] ? 0 : YT), p[q + 2] / 1e5], [nm[q], nm[q + 1], nm[q + 2]], t[i * 2] / 65535, t[i * 2 + 1] / 65535, [c[0] * g, c[1] * g, c[2] * g]); } M.i.push(peta[i]); } M.lod = lod; tambah?.(M, lod); return M.data(); };
+  return [buat(I[0], 0), buat(I[1], 1)];
 }

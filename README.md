@@ -27,6 +27,10 @@ Balapan 2 sampai 5 pemain, masing-masing di ponselnya. `js/bareng.js` (layar & a
 
 Tanpa rekaman dan tanpa unduhan: `js/mesin.js` menghitung bunyi motor, pinion, dan gardan dari jumlah gigi (truk 13/54 & 13:37, touring 35/78 & 2:1), lalu `js/suara.js` memutarnya sesuai putaran roda di fisika. Ada dua lapis: berbeban (gas) dan terbawa roda (lepas gas). Tambahannya servo, kerikil, karet terseret, dan ketukan sasis/bodi. Uji: `node tools/uji-suara.cjs <trek> keluaran.wav` merekam balapan auto-pilot.
 
+## Mobil off-road dari model 3D (v36)
+
+Selain truk bawaan ada Buggy dan Monster, masing-masing enam warna. Dasarnya model [Remote Control Car](https://sketchfab.com/3d-models/ce6bf04b29f647f695216c0afc38515a) karya bims dan [Monster Truck](https://sketchfab.com/3d-models/7dcf0375a8004f3f9893c8c8adee3b31) karya metallic_roughness, keduanya CC BY 4.0, diubah: stiker merek asli dibuang, disederhanakan (`node tools/bodi-tekstur.mjs buggy,monster` -> `assets/tanah/`), corak dan stiker Precision dibuat sendiri. Kredit wajib tetap tampil di menu dan di sini. Lengan, peredam, tapak ban, dan antena dibuat `js/tanah.js` supaya bergerak mengikuti suspensi. Fisika sama untuk semua mobil. Bila .bin berubah, naikkan `?v=` di `js/tanah.js`. Foto: `TREK=sirkuit node tools/foto-mobil.cjs 5,11 abcdef`, `node tools/foto-tanah.cjs <folder>`.
+
 ## Papan sponsor
 
 `js/sponsor.js`: sepuluh merek fiktif + papan milik game, logo digambar kode. Nama baru wajib dicari dulu di web supaya tidak sama dengan perusahaan sungguhan. Lihat hasil: `node tools/foto-papan.cjs <folder>`.

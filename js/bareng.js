@@ -5,7 +5,7 @@ const $ = i => document.getElementById(i), el = (t, c, s) => { const e = documen
 export function buatBareng({ CFG, WARNA, simpan, toast, P, Q, tampil, mulaiBareng, keRuang, pindahTrek, penuh, suara, antena, getR, getMode, finisUI }) {
   let ru = null, sibuk = '', galat = '', cetak = '', n = -1, mulaiMs = 0, peserta = [], lain = [], akhirku = 0, tHilang = 0, kunciLayar = null, undangan = '';
   const mobilLain = Array.from({ length: MAKS - 1 }, () => { const m = new Mobil(); Object.assign(m, { T: new Float32Array(NT * 12), mekar: new Float32Array(4), debu: 0, jl: [], jejak: new Jejak(), jauhLawan: 1 }); m.rr = ASPAL ? .0335 : .057; for (const r of m.roda) r.pL = r.L = ASPAL ? .018 : .034; const s = el('span'); $('namaL').append(s); m.label = s; return m; });
-  const kelas = a => !!TREK_SEMUA[a]?.aspal, corakSah = m => (ASPAL ? m : Math.min(m, 4)) % CORAK.length, detikBalap = () => (kini() - mulaiMs) / 1000, siapkanMobil = m => { const R = getR(); if (R) R.siapkan(corakSah(m)); };
+  const kelas = a => !!TREK_SEMUA[a]?.aspal, corakSah = m => m % CORAK.length, detikBalap = () => (kini() - mulaiMs) / 1000, siapkanMobil = m => { const R = getR(); if (R) R.siapkan(corakSah(m)); };
   const jagaLayar = async ya => { try { if (ya && !kunciLayar) { kunciLayar = await navigator.wakeLock?.request('screen'); kunciLayar?.addEventListener('release', () => { kunciLayar = null; }); } else if (!ya) { await kunciLayar?.release(); kunciLayar = null; } } catch { } };
   const di = () => !!ru && !ru.tertutup, f = k => { const q = ru?.pemain[k]?.f; return q && q.n === n ? q : null; };
   const B = {

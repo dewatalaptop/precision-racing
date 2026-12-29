@@ -23,7 +23,7 @@ export function kulit(u, v, angkat = 0) {               // u 0 (belakang)..1 (de
 }
 const HITAM = hex('#1a1b1d'), KARET = hex('#1e1d1c'), LOGAM = hex('#c9ccd0'), ABU = hex('#6e7278');
 // antena + bendera; mobil touring memakai mesh terpisah (tulang 21/22 dipindah & diperkecil ke k.ant), warnanya dari uC0 (jenis 7)
-function antena(M, lod, bendera, dasar = 0, jenis = 0) {
+export function antena(M, lod, bendera, dasar = 0, jenis = 0) {
   const { x, y, z, p } = ANT, n = lod ? 4 : 9; M.set({ bone: dasar, kind: 0, col: HITAM, rough: .45, metal: 0 }); M.cyl([x, y - .012, z], [x, y + .012, z], .0062, .0042, 8); M.set({ bone: 21, col: hex('#e9ebee'), rough: .3 }); for (let i = 0; i < n; i++) M.cyl([x, y + p * i / n, z], [x, y + p * (i + 1) / n, z], .0021, .0021, lod ? 4 : 6, i === n - 1); M.set({ col: hex('#d3121c') }); M.cyl([x, y + p - .003, z], [x, y + p + .007, z], .0042, .0036, 7);
     const fl = (u0, u1, col) => { M.set({ bone: 22, col, rough: .7 }); const st = M.nv, a = lod ? 3 : 7; M.grid(a, 2, (u, w) => { const t = u0 + (u1 - u0) * u; return [x, y + p - .008 - (w * (1 - t) + t * .5) * .078, z - .002 - t * .125]; }); for (let i = st; i < M.nv; i++) M.t[i * 2] = u0 + (u1 - u0) * M.t[i * 2]; }; fl(0, .2, hex('#ffffff')); M.set({ kind: jenis }); fl(.2, 1, bendera);
 }
@@ -57,14 +57,19 @@ export function modelMobil(aksen = '#1f6fff', lod = 0, aksenB, bendera = '#ff5a1
   M.set({ col: hex('#2a2d33'), rough: .5, metal: 0 }); M.box([-.03, -.012, .04], [.034, .028, .045]);
   for (const s of [1, -1]) { M.box([0, -.012, s * S.tz], [.056, .036, .062], .7, .8); M.box([0, s > 0 ? .008 : .018, s * (S.tz + .008)], [.086, .044, .006], 1.18); }   // gardan & menara peredam
   for (let w = 0; w < 4; w++) roda(M, 1 + w, w % 2 ? -1 : 1, AK, w < 2, aksenB);
+  kaki(M, AK);
+  return M.data();
+}
+// kaki-kaki yang bergerak (porok, lengan, peredam); AK kosong = warna aksen diisi shader (jenis 8)
+export function kaki(M, AK) {
+  const lod = M.lod, ak = () => M.set(AK ? { col: AK } : { kind: 8, col: [1, 1, 1] });
   // --- porok roda + gardan
   for (let w = 0; w < 4; w++) { const s = w % 2 ? -1 : 1; M.set({ bone: 5 + w, kind: 0, col: HITAM, rough: .5, metal: 0 }); M.box([-s * .026, 0, 0], [.012, .036, .02]); M.box([-s * .034, .012, 0], [.014, .008, .012]); M.set({ col: LOGAM, metal: .9, rough: .35 }); M.cyl([-s * .034, 0, 0], [-s * .012, 0, 0], .006, .006, 8); }
   // --- lengan: +z lokal dari engsel dalam ke porok
   for (let w = 0; w < 4; w++) { M.set({ bone: 9 + w, col: HITAM, rough: .55, metal: 0 }); const L = .075; for (const k of [1, -1]) M.cyl([k * .021, 0, 0], [k * .009, .001, L], .0055, .0042, 6); M.box([0, 0, L * .35], [.03, .005, .007]); M.box([0, 0, L * .68], [.022, .006, .012]); M.box([0, 0, L], [.022, .01, .008]); M.set({ col: hex('#3c3f45'), metal: .6, rough: .4 }); M.cyl([0, .014, -.012], [0, .014, L + .006], .0042, .0042, 8); M.set({ col: HITAM, metal: 0, rough: .4 }); M.cyl([0, .014, -.012], [0, .014, .004], .0075, .007, 8); M.cyl([0, .014, L - .008], [0, .014, L + .006], .007, .0075, 8); }
   // --- peredam: +z lokal dari atas ke bawah
-  for (let w = 0; w < 4; w++) { M.set({ bone: 13 + w, col: hex('#3a3e46'), metal: .75, rough: .3 }); M.cyl([0, 0, -.004], [0, 0, .044], .0068, .0068, 10); M.set({ col: AK }); M.cyl([0, 0, -.006], [0, 0, .004], .0082, .0082, 10); M.cyl([0, 0, .012], [0, 0, .017], .0094, .0094, 10); M.cyl([0, 0, .04], [0, 0, .046], .0078, .0078, 10);
+  for (let w = 0; w < 4; w++) { M.set({ bone: 13 + w, col: hex('#3a3e46'), metal: .75, rough: .3 }); M.cyl([0, 0, -.004], [0, 0, .044], .0068, .0068, 10); ak(); M.cyl([0, 0, -.006], [0, 0, .004], .0082, .0082, 10); M.cyl([0, 0, .012], [0, 0, .017], .0094, .0094, 10); M.cyl([0, 0, .04], [0, 0, .046], .0078, .0078, 10); M.set({ kind: 0 });
     M.set({ bone: 17 + w, col: hex('#d8dade'), metal: .9, rough: .25 }); const n = lod ? 4 : 6, sg = lod ? 4 : 9; M.grid(n * sg, lod ? 3 : 5, (u, v) => { const a = u * n * 6.2831853, b = v * 6.2831853, r = .0102 + Math.cos(b) * .0011; return [Math.cos(a) * r, Math.sin(a) * r, u + Math.sin(b) * .016]; }); M.set({ col: hex('#e8eaee') }); M.cyl([0, 0, .4], [0, 0, 1.02], .0024, .0024, 6, false); M.set({ col: HITAM, metal: 0 }); M.cyl([0, 0, .98], [0, 0, 1.05], .0105, .0095, 10); }
-  return M.data();
 }
 function roda(M, bone, s, AK, depan, cincin) {
   const R = S.r, W = depan ? .0255 : .031, lod = M.lod; M.set({ bone, kind: 2, col: KARET, rough: .9, metal: 0 }); const tebal = depan ? 0 : .0036;
@@ -92,6 +97,10 @@ export function modelCorak(k, lod) {
 const HUAYRA = [['Biru', '#1267e0', '#0b0f18', '#f4f5f7'], ['Putih', '#eef0f3', '#0f3fb8', '#d8101c'], ['Merah', '#c80a14', '#0c0d10', '#f4f5f7'], ['Oranye', '#ff5a00', '#0d0f14', '#f4f5f7'], ['Kuning', '#ffc400', '#0d0e11', '#d8101c'], ['Hijau', '#0f7a45', '#0b1210', '#ffc708']], hr = ([warna, a, b, c]) => ({ id: 'huayra', nama: 'Huayra R', warna, a, b, c, pola: [5, 0, 0, 0], tx: .083, ant: [.048, .044, -.096, .62], bendera: warna === 'Putih' ? b : a, berkas: 'huayra', lembar: 'huayra', geo: [[.0835, .1285, .0035], [.0825, .1285, .0022]] });
 const AGERA = [['Merah', '#d60a12', '#0d0e11', '#f4f5f7'], ['Biru', '#0b43d6', '#0a0d18', '#f4f5f7'], ['Oranye', '#ff5c00', '#0d0f14', '#f4f5f7'], ['Putih', '#eceef1', '#c8101c', '#0d0e11'], ['Kuning', '#ffc400', '#0d0e11', '#d8101c'], ['Hijau', '#0f7a45', '#0b1210', '#ffc708']];
 const rs = ([warna, a, b, c]) => ({ id: 'agera', nama: 'Agera RS', warna, a, b: '#111215', c, pola: [4, 0, 0, 0], tx: .0827, ant: [.050, .052, -.092, .62], bendera: b === '#c8101c' ? b : a, berkas: 'agera', lembar: 'agera', geo: [[.0835, .1284, .002], [.0835, .1287, -.0003]] }), gt = ([warna, a, b, c]) => ({ id: 'gt', nama: 'Agera GT', warna, a, b, c, pola: [3, 0, 0, 0], tx: .092, ant: [.050, .052, -.092, .62], bendera: b === '#c8101c' ? b : a, berkas: 'agera-gt', lembar: 'agera', geo: [[.092, .1284, .002], [.0925, .1287, -.0003]] });
+// mobil off-road dari model 3D (js/tanah.js): warna = [nama, cat, kedua, aksen, pelek]. pola = [jenis di gl.js, pelek rgb]; geo = [samping, depan-belakang, turun, dudukan atas peredam [x, y, geser]]
+const WT = [['Merah', '#d80f18', '#0c0d11', '#ffffff', '#f2f3f5'], ['Biru', '#0b4fe0', '#070b1c', '#ffd400', '#f2f3f5'], ['Oranye', '#ff5a00', '#0d0f14', '#ffffff', '#16181c'], ['Hijau', '#58c400', '#0a0f0c', '#ffffff', '#16181c'], ['Kuning', '#ffc800', '#0d0e12', '#e0101c', '#16181c'], ['Ungu', '#5a18c8', '#0b0714', '#39f0c0', '#16181c']];
+const GEO = { buggy: [[.119, .1475, .0118, [.041, .030, .023]], [.119, .1475, 0, [.060, .054, .0305]]], monster: [[.134, .1475, 0, [.050, .060, -.016]], [.134, .1475, 0, [.050, .060, .028]]] };
+const tanah = (id, nama) => ([warna, a, b, c, pelek]) => ({ id, nama: nama + ' ' + warna, warna, a, b, c, pola: [id === 'buggy' ? 1 : 2, ...hex(pelek).map(v => v ** 2.2)], geo: GEO[id], tx: GEO[id][0][0], ant: id === 'buggy' ? [.045, .046, -.098, .9] : [.055, .083, -.09, .9], berkas: id, lembar: 'tanah', fpv: id === 'monster' && .172 });
 export const CORAK = ASPAL ? [   // mobil touring: satu bodi (js/touring.js), empat tim; a cat dasar, b kedua, c aksen, pola [jenis, letak, miring, lebar]; tx = letak roda ke samping
   { id: 'lb', nama: 'Hijau', warna: 'Hijau', a: '#6fd012', b: '#0d0f12', c: '#f4f6f2', no: '10', pola: [0, .34, -.17, 1], t: '#0d0f12', tx: .0915, ant: [.050, .061, -.092, .62], roda: { velg: '#1b1c1f', bibir: '#6fd012', jari: 10, ganda: .0017, l0: .0007, l1: .0009, dalam: .0066, mur: '#c8ccd2', rem: '#ffd21f', logam: .55, kasar: .32 } },
   { id: 'lb', nama: 'Oranye', warna: 'Oranye', a: '#ff5a00', b: '#0b1a3c', c: '#f6f3ea', no: '21', pola: [1, .10, .95, 1], t: '#f6f3ea', tx: .0915, ant: [.050, .061, -.092, .62], roda: { velg: '#1b1c1f', bibir: '#ff5a00', jari: 10, ganda: .0017, l0: .0007, l1: .0009, dalam: .0066, mur: '#c8ccd2', rem: '#ffd21f', logam: .55, kasar: .32 } },
@@ -101,9 +110,10 @@ export const CORAK = ASPAL ? [   // mobil touring: satu bodi (js/touring.js), em
   rs(AGERA[0]),
   { id: 'f1', nama: 'F1', a: '#0a1450', b: '#ffc708', c: '#e01020', pola: [2, 0, 0, 0], tx: .07, ant: [.021, .038, -.056, .62], bendera: '#e01020', berkas: 'f1', lembar: 'f1', geo: [[.0705, .1546, .002], [.0674, .1546, .002]] },
   ...AGERA.slice(1).map(rs), ...AGERA.map(gt), ...HUAYRA.map(hr)] : [   // urutan jangan diubah: nomornya tersimpan di papan waktu
-  { nama: 'Surya Purnama', surya: 1, bendera: '#ff5a12', a: '#e2f200', b: '#0a2fa8', c: '#ffffff', t: '#0a2fa8', ak: '#e2f200', velg: '#dcec00' },
-  { nama: 'Perak Malam', bendera: '#e01a22', a: '#8f9299', b: '#0d0e11', c: '#e8eaee', t: '#d3121c', ak: '#9aa0a8' }, { nama: 'Biru Samudra', a: '#0f62e0', b: '#0b0f18', c: '#a9e4ff', t: '#ff6a13', ak: '#1f7bff' },
-  { nama: 'Oranye Bara', a: '#ff5a12', b: '#121214', c: '#ffd9a8', t: '#ff5a12', ak: '#ff7a1a' }, { nama: 'Hijau Rimba', a: '#46b81c', b: '#0e1310', c: '#e4ffd2', t: '#2f9a10', ak: '#4fc21a' }];
+  { id: 'truk', nama: 'Surya Purnama', surya: 1, bendera: '#ff5a12', a: '#e2f200', b: '#0a2fa8', c: '#ffffff', t: '#0a2fa8', ak: '#e2f200', velg: '#dcec00' },
+  { id: 'truk', nama: 'Perak Malam', bendera: '#e01a22', a: '#8f9299', b: '#0d0e11', c: '#e8eaee', t: '#d3121c', ak: '#9aa0a8' }, { id: 'truk', nama: 'Biru Samudra', a: '#0f62e0', b: '#0b0f18', c: '#a9e4ff', t: '#ff6a13', ak: '#1f7bff' },
+  { id: 'truk', nama: 'Oranye Bara', a: '#ff5a12', b: '#121214', c: '#ffd9a8', t: '#ff5a12', ak: '#ff7a1a' }, { id: 'truk', nama: 'Hijau Rimba', a: '#46b81c', b: '#0e1310', c: '#e4ffd2', t: '#2f9a10', ak: '#4fc21a' },
+  ...WT.map(tanah('buggy', 'Buggy')), ...WT.map(tanah('monster', 'Monster'))];
 export function corakBodi(k, W = 1024) {
   const H = W / 2, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), X = z => (z - ZB) / (ZA - ZB) * W, V = v => v * .84 * H, px = W / 1024; g.fillStyle = k.b; g.fillRect(0, 0, W, H);
   const cerm = f => { for (const s of [0, 1]) { g.save(); if (s) { g.translate(0, V(1)); g.scale(1, -1); } f(); g.restore(); } };
