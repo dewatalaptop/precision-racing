@@ -1,0 +1,25 @@
+// Daftar adegan. mulai: detik simulasi sebelum merekam; n: jumlah gambar (60/dtk); lambat: kelajuan waktu; kam: fungsi kamera (lihat rekam.cjs)
+const B = b => Math.round(b * 240 / 174 * 60); exports.B = B; const br = (a, z) => B(z) - B(a);
+exports.ADEGAN = [
+  { id: '00', trek: 'touring', mobil: 'lb:Putih', n: br(0, 1), mulai: 24.2, kam: `rel(1.0-.08*k,-.26+.1*k,.035,.05,0,-.03,.34)` },
+  { id: '01', trek: 'kilat', mobil: 'lb:Putih', n: br(1, 2), mulai: 24.3, kam: `rel(-.55,.36-.08*k,.05,.35,-.02,.06,.62)` },
+  { id: '02', trek: 'touring', mobil: 'lb:Putih', n: br(2, 3), mulai: 25.4, lambat: .3, kam: `rel(.75+.55*h(k),.55+.45*h(k),.2+.6*h(k),0,0,-.06,.8)` },
+  { id: '03', trek: 'savana', n: br(3, 4), mulai: 2.0, lambat: .5, kam: `rel(1.5-.2*k,-.75+.5*k,-.02,0,0,.1,.85,1)` },
+  { id: '04', trek: 'sirkuit', n: br(4, 5), mulai: 36.9, lambat: .55, kam: `rel(-1.1+1.2*k,1.1,.0,.05,0,.05,.85,1)` },
+  { id: '05', trek: 'savana', n: br(5, 6), mulai: 7.7, kam: `rel(-1.35,-.5+.8*k,.36,.6,0,-.1,.9)` },
+  { id: '06', trek: 'hutan', n: br(6, 7), mulai: 13.75, lambat: .75, kam: `rel(1.35,-.6+.2*k,.05,0,0,.08,.85,1)` },
+  { id: '07', trek: 'sirkuit', n: br(7, 8), mulai: 1.95, lambat: .7, kam: `rel(1.45,.75-.4*k,.0,0,0,.02,.85,1)` },
+  { id: '08', trek: 'touring', mobil: 'lb:Oranye', n: br(8, 9), mulai: 1.62, lambat: .5, kam: `tepi(6.6,22.4,.13,0,.56)` },
+  { id: '09', trek: 'kilat', mobil: 'lb:Biru', n: br(9, 10), mulai: 13.6, kam: `rel(.92,.5-.3*k,.1,0,0,.07,.56)` },
+  { id: '10', trek: 'liuk', mobil: 'lb:Hijau', n: br(10, 11), mulai: 6.6, kam: `rel(-1.0,.3-.6*k,.36,.4,0,-.17,.8)` },
+  { id: '11', trek: 'touring', mobil: 'huayra:Biru', n: br(11, 12), mulai: 14.6, kam: `rel(.85,-.5+.25*k,.1,.0,0,.07,.52)` },
+  { id: '12', trek: 'kilat', mobil: 'gt:Oranye', n: br(12, 13), mulai: 32.0, kam: `rel(.55-1.0*k,.85,.12,0,0,.08,.56)` },
+  { id: '13', trek: 'touring', mobil: 'f1', n: br(13, 14), mulai: 24.4, kam: `rel(.8,.5-.25*k,.17,.0,0,.07,.56)` },
+  { id: '14', trek: 'sirkuit', n: br(14, 15), mulai: 25.6, kam: `rel(1.0,-.62+.3*k,.1,0,0,.05,.75)` },
+  { id: '15', trek: 'touring', mobil: 'lb:Putih', n: br(15, 17), mulai: 1.2, tombol: 1, hud: 1 },
+  { id: '17', trek: 'kilat', mobil: 'gt:Biru', n: br(17, 18), mulai: 12, hud: 1, tombol: 1, mode: 2 },
+  { id: '18', trek: 'liuk', mobil: 'huayra:Merah', n: br(18, 19), mulai: 31.4, hud: 1, tombol: 1 },
+  { id: '24', trek: 'touring', mobil: 'gt:Merah', n: br(24, 25), mulai: 7.2, kam: `rel(-1.1,.3*(1-k),.26,1.2,0,-.12,.85)` },
+  { id: '25', trek: 'sirkuit', n: br(25, 26), mulai: 10.0, kam: `rel(-1.3,.2,.34,1.0,0,-.08,.88)` },
+  { id: '26', trek: 'touring', mobil: 'lb:Putih', n: br(26, 29), mulai: 24.2, lambat: .5, kam: `rel(Math.cos(.5+k*1.5)*1.25,Math.sin(.5+k*1.5)*1.25,.3+.1*k,0,0,.02,.85)` },
+];
