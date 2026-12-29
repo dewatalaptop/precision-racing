@@ -23,6 +23,10 @@ Balapan 2 sampai 5 pemain, masing-masing di ponselnya. `js/bareng.js` (layar & a
 - Aturan database ada di `../flytap-game-config/database.rules.json`. Ruang dihapus saat pemain terakhir keluar.
 - Uji: `TREK=touring node tools/uji-paket.mjs`, `node tools/uji-bareng.cjs langsung|cadangan 3 nyata`, `node tools/uji-bareng-gangguan.cjs cadangan 3 nyata`, `node tools/uji-bareng-trek.cjs langsung 2 nyata`.
 
+## Suara mobil
+
+Tanpa rekaman dan tanpa unduhan: `js/mesin.js` menghitung bunyi motor, pinion, dan gardan dari jumlah gigi (truk 13/54 & 13:37, touring 35/78 & 2:1), lalu `js/suara.js` memutarnya sesuai putaran roda di fisika. Ada dua lapis: berbeban (gas) dan terbawa roda (lepas gas). Tambahannya servo, kerikil, karet terseret, dan ketukan sasis/bodi. Uji: `node tools/uji-suara.cjs <trek> keluaran.wav` merekam balapan auto-pilot.
+
 ## Musik
 
 Lagu tema "Apex Precision" dibuat dengan Gemini (28 Desember 2026), diolah `tools/olah-musik.py`, diputar `js/musik.js`: intro di menu, *drop* tepat di GO, 64 bar berulang selama balapan. Uji: `node tools/uji-musik.cjs`.
