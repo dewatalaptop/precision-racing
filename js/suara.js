@@ -45,12 +45,12 @@ export class Suara {
     });
     const p = mobil[0], v = Math.abs(p.vf); let sl = 0, k = 0, ru = 0, lentur = 0; const L = this.pL ||= [0, 0, 0, 0]; p.roda.forEach((r, i) => { if (r.kontak) { sl += r.slip; k++; if (r.surf) ru += .25; } lentur = Math.max(lentur, (L[i] - r.L) / dt); L[i] = r.L; }); sl /= k || 1;
     const d = Math.hypot(p.p[0] - K[0], p.p[1] - K[1], p.p[2] - K[2]), jr = main && k ? k / 4 / (1 + d * .12) : 0, seret = ASPAL ? jepit((sl - 1.4) / 4, 0, 1) * (1 - ru) : 0;
-    this.gTanah.gain.setTargetAtTime(jr * (ASPAL ? Math.min(.15, v * .0035 + seret * .05 + ru * Math.min(.12, v * .014)) : Math.min(.15, v * .0055 + sl * .006)), t, .03); this.fTanah.frequency.setTargetAtTime(ASPAL ? 500 + v * 60 + seret * 900 + ru * 1500 : 350 + v * 70 + sl * 25, t, .05);
+    this.gTanah.gain.setTargetAtTime(jr * (ASPAL ? Math.min(.15, v * .0035 + seret * .05 + ru * Math.min(.12, v * .014)) : Math.min(.11, v * .0045 + sl * .005)), t, .03); this.fTanah.frequency.setTargetAtTime(ASPAL ? 500 + v * 60 + seret * 900 + ru * 1500 : 260 + v * 38 + sl * 18, t, .05);
     this.gDecit.gain.setTargetAtTime(jr * seret * Math.min(1, v / 5) * .13, t, .035); this.fDecit.frequency.setTargetAtTime(1500 + v * 26 + sl * 60, t, .05);
-    this.gKeri.gain.setTargetAtTime(ASPAL ? 0 : jr * jepit((v * .5 + sl * 1.4 - .8) * .035, 0, .34) * (1 - ru * .5), t, .04); this.sKeri.playbackRate.setTargetAtTime(jepit(.55 + v * .035 + sl * .03, .5, 1.5), t, .06);
+    this.gKeri.gain.setTargetAtTime(ASPAL ? 0 : jr * jepit((v * .5 + sl * 1.2 - .8) * .016, 0, .15) * (1 - ru * .6), t, .04); this.sKeri.playbackRate.setTargetAtTime(jepit(.8 + v * .02, .8, 1.15), t, .06);
     // servo kemudi: "zzt" pendek tiap setir bergerak, jelas saat pelan dan tenggelam oleh motor saat kencang
     const ls = Math.abs(p.servo - (this.ps ?? p.servo)) / dt; this.ps = p.servo; this.gServo.gain.setTargetAtTime(main && ls > .5 ? jepit(ls / 9, 0, 1) * .11 / (1 + d * .5) : 0, t, .012); this.sServo.playbackRate.setTargetAtTime(.35 + jepit(ls / 9, 0, 1) * .75, t, .012);
-    if (main && lentur > 1.1 && t > (this.tl || 0)) { this.tl = t + .07; this.ketuk('sasis', Math.min(.16, (lentur - .8) * .05) / (1 + d * .15), 1.25 + Math.random() * .35, t); }   // suspensi & sasis berderak di gundukan
+    if (main && lentur > 1.7 && t > (this.tl || 0)) { this.tl = t + .07; this.ketuk('sasis', Math.min(.16, (lentur - .8) * .05) / (1 + d * .15), 1.25 + Math.random() * .35, t); }   // suspensi & sasis berderak di gundukan
     if (ASPAL) { const kb = main ? Math.min(1, p.diKerb || 0) : 0; this.gKerb.gain.setTargetAtTime(kb * Math.min(.1, v * .012) / (1 + d * .12), t, .012); if (kb) this.kerb.frequency.setTargetAtTime(Math.max(12, v * GERIGI.f / 6.283), t, .02); }
   }
   ketuk(j, v, laju = 1, t = this.c.currentTime) { const c = this.c, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.w[j]; s.playbackRate.value = laju; g.gain.value = v; s.connect(g); g.connect(this.m); s.start(t); s.onended = () => g.disconnect(); }

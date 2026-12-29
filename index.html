@@ -20,24 +20,43 @@
  <div id="kw"><b id="selisih"></b><div id="sektor"><i></i><i></i><i></i></div></div><div id="petunjuk"><p><b>Geser kiri/kanan</b>putar roda kemudi</p><p><b>Tarik ke bawah: gas. Dorong ke atas: rem</b>berhenti, lepas, lalu dorong lagi untuk mundur</p></div>
 </div>
 <section id="menu" class="panel"><header><h1><img src="assets/merek/logo.webp" width="840" height="389" alt="Precision Racing"></h1><p id="rek">Sirkuit tanah, 3 putaran</p><p id="med"></p><p id="versi"></p><button id="bMusik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v10.6A3.5 3.5 0 1 0 11 18V8h7V4z"/></svg><span>Putar musik</span></button><p id="kredit" hidden>Model mobil: <a href="https://sketchfab.com/3d-models/lamborghini-aventador-lp700-4-untextured-44fd5d7d9b6246c0953e57cd6fb60588" target="_blank" rel="noopener">Todarac</a>, <a href="https://sketchfab.com/3d-models/koenigsegg-agera-rs-a30e098257254fcfa1323f2841e26d13" target="_blank" rel="noopener">RongstadJ</a>, <a href="https://sketchfab.com/3d-models/red-bull-racing-but-with-detached-tyres-949c8dca6fbe4b76a4739dda69ecf0c0" target="_blank" rel="noopener">Jan Esch</a>, <a href="https://sketchfab.com/3d-models/pagani-huaryra-9459144183d84434aabb592e540be03d" target="_blank" rel="noopener">unleasharun</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.id" target="_blank" rel="noopener">CC BY 4.0</a>, dimodifikasi</p></header>
- <div class="isi"><label>Jenis</label><div id="jns" class="seg"></div><div id="barisTrek"><label>Trek</label><div id="trk" class="seg"></div></div><div id="barisMobil"><label>Mobil</label><div id="mbl" class="seg"></div></div><div id="barisWarna"><label id="lWarna">Corak bodi</label><div id="warna"></div></div><label>Baterai (balapan)</label><div id="teg" class="seg"></div><label>Lawan (balapan)</label><div id="lwn" class="seg"></div>
- <div class="aksi"><p id="tantang" hidden></p><button id="mBebas" class="utama">Kejar waktu</button><button id="mBareng">Main bareng</button><button id="mBalap">Balapan</button><button id="mPapan">Papan waktu</button><button id="mAtur">Setelan remote</button></div></div></section>
-<section id="jedaP" class="panel kotak"><h2 id="jJudul">Dijeda</h2><div id="jKejar" hidden><p id="jStat"></p><label>Mobil hantu</label><div id="oHantu" class="seg"></div><button id="jPapan">Papan waktu</button></div><div class="aksi"><button id="jLanjut" class="utama">Lanjut</button><button id="jUlang">Mulai ulang</button><button id="jAtur">Setelan remote</button><button id="jMenu">Ke garasi</button></div></section>
+ <div class="isi"><div id="jns" class="seg" aria-label="Jenis mobil"></div><div id="barisTrek"><label>Trek</label><div id="trk" class="seg"></div></div><div id="barisMobil"><label>Mobil</label><div id="mbl" class="seg"></div></div><div id="barisWarna"><label id="lWarna">Corak bodi</label><div id="warna"></div></div>
+ <div class="aksi"><p id="tantang" hidden></p><button id="mBebas" class="utama">Kejar waktu<small>Sendiri, pecahkan rekor</small></button><button id="mBareng">Main bareng<small>Dengan teman, pakai kode</small></button><button id="mBalap">Balapan<small>Lawan komputer</small></button><button id="mPapan">Papan waktu<small>Peringkat pemain</small></button><button id="mAtur">Setelan<small>Kemudi &amp; suara</small></button></div></div></section>
+<section id="jedaP" class="panel kotak"><h2 id="jJudul">Dijeda</h2><div id="jKejar" hidden><p id="jStat"></p><label>Mobil hantu</label><div id="oHantu" class="seg"></div><button id="jPapan">Papan waktu</button></div><div class="aksi"><button id="jLanjut" class="utama">Lanjut</button><button id="jUlang">Mulai ulang</button><button id="jAtur">Setelan</button><button id="jMenu">Ke garasi</button></div></section>
 <section id="hasil" class="panel kotak"><h2 id="hPos"></h2><dl><div><dt id="lTotal">Total</dt><dd id="hTotal"></dd></div><div><dt id="lBest">Putaran terbaik</dt><dd id="hBest"></dd></div><div><dt>Rekormu</dt><dd id="hRek"></dd></div></dl><ol id="hUrut"></ol><ol id="hLap"></ol><div class="aksi"><button id="hUlang" class="utama">Balapan lagi</button><button id="hMenu">Ke garasi</button></div></section>
 <section id="papanP" class="panel kotak"><h2>Papan waktu</h2><div id="pTrek" class="seg"></div><div id="pHari" class="seg"></div><ol id="pDaftar"></ol><div id="pAkun"></div><button id="pTantang" hidden>Tantang teman</button><button id="pTutup" class="utama">Kembali</button></section>
 <section id="ruangP" class="panel kotak"></section>
-<section id="atur" class="panel kotak"><h2>Setelan remote</h2><div class="gulir"><button id="bTata">Atur posisi &amp; ukuran tombol</button>
- <label>Kepekaan kemudi <output></output><input type="range" id="oSens" min=".6" max="1.8" step=".1"></label>
- <label>Expo kemudi <output></output><input type="range" id="oExpo" min="0" max=".8" step=".05"></label>
- <label>Dual rate <output></output><input type="range" id="oDual" min=".5" max="1" step=".05"></label>
- <label>Trim <output></output><input type="range" id="oTrim" min="-1" max="1" step=".1"></label>
- <label>Giro stabilitas (0% = mati) <output></output><input type="range" id="oTsm" min="0" max="1" step=".05"></label>
- <div class="brs">Kendali<div id="oKendali" class="seg"></div></div><div class="brs">Posisi tangan<div id="oKidal" class="seg"></div></div><div class="brs">Grafik<div id="oMutu" class="seg"></div></div><div class="brs">Suara<div id="oSuara" class="seg"></div></div><div class="brs">Musik<div id="oMusik" class="seg"></div></div>
- <div class="brs">Layar penuh saat balapan<div id="oPenuh" class="seg"></div></div><p id="iPenuh" hidden>Di iPhone, buka menu Bagikan lalu pilih "Tambah ke Layar Utama" untuk bermain layar penuh.</p><button id="bLayar">Layar penuh sekarang</button></div><div class="aksi"><button id="aTutup" class="utama">Selesai</button></div></section>
+<section id="balapP" class="panel kotak"><h2>Balapan</h2><p class="ket">3 putaran melawan 3 mobil komputer.</p>
+ <div class="rw"><p>Lawan<small id="klwn"></small></p><div id="lwn" class="seg"></div></div>
+ <div class="rw"><p>Kecepatan mobilmu<small id="kteg"></small></p><div id="teg" class="seg"></div></div>
+ <div class="aksi"><button id="bMulai" class="utama">Mulai balapan</button><button id="bBatal">Kembali</button></div></section>
+<section id="atur" class="panel kotak"><h2>Setelan</h2><div id="aTab" class="seg" role="tablist"><button data-t="tKemudi">Kemudi</button><button data-t="tSuara">Suara</button><button data-t="tLayar">Layar</button></div><div class="gulir">
+ <div id="tKemudi" class="hal">
+  <div class="rw"><p>Cara mengemudi<small id="koKendali"></small></p><div id="oKendali" class="seg"></div></div>
+  <div class="rw"><p>Letak kemudi<small id="koKidal"></small></p><div id="oKidal" class="seg"></div></div>
+  <div class="rw" id="rTata"><p>Letak dan ukuran tombol<small>Geser tombol ke tempat yang nyaman untuk jempol</small></p><button id="bTata">Atur tombol</button></div>
+  <div class="rw st" id="rSens"><p>Kepekaan roda kemudi<small>Lebih tinggi: geser jari sedikit, mobil sudah berbelok</small></p><div id="oSens" class="stl"></div></div>
+  <button id="bLanjutan" aria-expanded="false">Setelan tambahan</button>
+  <div id="lanjutan" hidden>
+   <div class="rw st"><p>Sudut belok<small>Lebih kecil: belokan lebih lebar tetapi lebih tenang</small></p><div id="oDual" class="stl"></div></div>
+   <div class="rw st" id="rExpo"><p>Halus di tengah<small>Lebih tinggi: gerakan jari yang kecil terasa lebih lembut</small></p><div id="oExpo" class="stl"></div></div>
+   <div class="rw st"><p>Arah lurus<small>Geser bila mobil terasa menyerong ke satu sisi</small></p><div id="oTrim" class="stl"></div></div>
+   <div class="rw st"><p>Bantuan anti-selip<small>Hanya untuk Balapan. Mati: kendali sepenuhnya di tanganmu</small></p><div id="oTsm" class="stl"></div></div>
+   <button id="bSemula">Kembalikan setelan kemudi ke awal</button>
+  </div>
+ </div>
+ <div id="tSuara" class="hal" hidden>
+  <div class="rw"><p>Semua suara<small id="koSuara"></small></p><div id="oSuara" class="seg"></div></div>
+  <div class="rw"><p>Musik<small id="koMusik"></small></p><div id="oMusik" class="seg"></div></div>
+ </div>
+ <div id="tLayar" class="hal" hidden>
+  <div class="rw"><p>Kualitas gambar<small id="koMutu"></small></p><div id="oMutu" class="seg"></div></div>
+  <div class="rw"><p>Layar penuh saat bermain<small id="koPenuh"></small></p><div id="oPenuh" class="seg"></div></div><p id="iPenuh" hidden>Di iPhone, buka menu Bagikan lalu pilih "Tambah ke Layar Utama" untuk bermain layar penuh.</p><button id="bLayar">Layar penuh sekarang</button>
+ </div></div><div class="aksi"><button id="aTutup" class="utama">Selesai</button></div></section>
 <section id="tataP" class="panel"><div class="kartu"><p>Geser tombol ke tempat yang nyaman. Sentuh satu tombol untuk mengubah ukurannya.</p>
- <label><span id="uNama">Ukuran tombol Gas</span> <output id="uUkurN"></output><input type="range" id="uUkur" min=".55" max="1.7" step=".05"></label>
- <label><span>Kejelasan tombol</span> <output id="uTembusN"></output><input type="range" id="uTembus" min=".2" max="1" step=".05"></label>
- <div class="tb3"><button id="uBawaan">Bawaan</button><button id="uJempol">Lebih tinggi</button><button id="uSama">Samakan ukuran</button></div><button id="uSelesai" class="utama">Selesai</button></div></section>
+ <div class="rw st"><p id="uNama">Ukuran tombol Gas</p><div id="uUkur" class="stl"></div></div>
+ <div class="rw st"><p>Kejelasan tombol</p><div id="uTembus" class="stl"></div></div>
+ <div class="tb3"><button id="uBawaan">Letak awal</button><button id="uJempol">Naikkan semua</button><button id="uSama">Samakan ukuran</button></div><button id="uSelesai" class="utama">Selesai</button></div></section>
 <div id="muat" class="on"><h1><img src="assets/merek/logo.webp" width="840" height="389" alt="Precision Racing"></h1><p class="moto">Precision <i>•</i>Control <i>•</i>Victory</p><div><span id="muatI"></span></div><p id="muatT">Menyiapkan sirkuit…</p>
 <button id="muatU" hidden onclick="location.reload()">Muat ulang</button></div>
 <script>/* sambungan putus saat mengunduh kode: coba lagi sendiri 3 kali, lalu beri tombol */function gagalMuat() { let n = 9; try { n = +sessionStorage.getItem('laterit.ulang') || 0; sessionStorage.setItem('laterit.ulang', n + 1); } catch { } const t = document.getElementById('muatT'); if (n < 3) { t.textContent = 'Sambungan terputus, mencoba lagi…'; setTimeout(() => location.reload(), 900 * (n + 1)); } else { t.textContent = 'Gagal memuat. Periksa koneksi internet.'; document.getElementById('muatU').hidden = false; try { sessionStorage.removeItem('laterit.ulang'); } catch { } } }</script>
