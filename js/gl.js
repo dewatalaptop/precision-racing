@@ -67,6 +67,12 @@ ${ASPAL ? `uniform float uBara; uniform vec3 uC0,uC1,uC2; uniform vec4 uPl;
 float gr(float e){ float w=fwidth(e)*.7+1e-5; return smoothstep(-w,w,e); } float pt(float e,float a,float b){ return gr(e-a)*gr(b-e); }
 // pola cat tim dalam meter mobil asli: x dari tengah, y dari aspal, z ke depan
 ${SURYA}vec3 pola(vec3 L){ if(uSr.y>0.) return surya(L); float x=abs(L.x)*10.506,y=(L.y+.035)*10.506,z=L.z*10.506; vec3 c=uC0;
+ if(uPl.x>6.5){ // 911 GT3 RS: panel gelap di kap & atap, ambang pintu gelap bertepi aksen, bilah miring menyapu ke spatbor belakang
+  float si=gr(x-.68)*gr(1.02-y),k=.20+.20*smoothstep(1.35,2.3,z),d=fract((z-y*.8)*4.2); c=mix(c,uC1,gr(k-x)*(1.-si)*gr(y-.60)*gr(z+1.05)); c=mix(c,uC2,pt(x,k+.03,k+.06)*(1.-si)*gr(y-.60)*gr(z+1.05));
+  float b=y-.40-.05*z; c=mix(c,uC1,gr(-b)*si); c=mix(c,uC2,pt(b,.0,.032)*si); float t=-z-.62-(y-.40)*.9; c=mix(c,uC1,gr(t)*gr(.52-t)*gr(.72*(1.-t/.52)-d)*si*gr(b)); c=mix(c,uC1,gr(-z-1.95+(y-.6)*.3)*gr(.60-y)); return c; }
+ if(uPl.x>5.5){ // Ford GT: garis kembar dari hidung sampai buritan bertepi tipis, garis ganda di atas rok samping
+  float at=1.-gr(x-.62)*gr(.98-y); c=mix(c,uC1,pt(x,.045,.215)*at); c=mix(c,uC2,pt(x,.250,.272)*at);
+  float b=y-.315-.02*z,si=gr(x-.72)*gr(abs(z+.08)-.56); c=mix(c,uC1,pt(b,.0,.075)*si); c=mix(c,uC2,pt(b,.10,.120)*si); return c; }
  if(uPl.x>4.5){ // Huayra R: dasar gelap bergelombang dengan dua garis mengalir, garis kembar di kap, buritan terpecah garis kecepatan
   float s=y-.43-.09*sin(z*1.25+.9),d=fract((z+y*.8)*7.); c=mix(c,uC1,gr(-s)); c=mix(c,uC2,pt(s,0.,.036)); c=mix(c,uC2,pt(s,.075,.092));
   float e=-1.18-z+(y-.6)*.5; c=mix(c,uC1,gr(e)*gr(s-.12)); c=mix(c,uC1,pt(e,-.40,0.)*gr(.62*(1.+e/.40)-d)*gr(s-.12)); c=mix(c,uC2,pt(e,.05,.09)*gr(s-.12));

@@ -58,7 +58,7 @@ ol{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:2px 
 #tGas{height:clamp(112px,40vh,172px);background:#e00914b8}.tb.on{background:var(--ink);color:#0b0c0f;text-shadow:none;border-color:var(--ink)}.tb.on svg{fill:#0b0c0f}#tGas.on{background:var(--kuning);border-color:var(--kuning)}
 @media(orientation:portrait){.tb{width:20vw;height:112px}#tSetir{left:calc(14px + var(--s))}#tPedal{right:calc(14px + var(--k))}.kidal #tSetir{right:calc(14px + var(--k))}.kidal #tPedal{left:calc(14px + var(--s))}#tSetir,#tPedal{gap:6px;bottom:calc(40px + var(--b))}}
 #versi{font-size:14px;opacity:.8}
-#menu header #versi{font-size:14px;margin-top:6px}#menu header #kredit,#menu header #kreditT{font-size:12px;opacity:.8;margin-top:2px}#kredit a,#kreditT a{color:inherit}
+#menu header #versi{font-size:14px;margin-top:6px}#menu header #kredit,#menu header #kreditT{white-space:normal;max-width:100%;overflow-wrap:anywhere;font-size:12px;opacity:.8;margin-top:2px}#kredit a,#kreditT a{color:inherit}
 #jarak{font-size:15px;font-variant-numeric:tabular-nums}
 #hUrut{display:grid;gap:3px}#hUrut li{display:grid;grid-template-columns:22px 14px 1fr auto;gap:8px;align-items:center;color:var(--ink)}#hUrut li.aku{color:var(--kuning)}#hUrut i{width:14px;height:14px;border-radius:3px}
 #iPenuh{font-size:15px;color:#bcc2cb}
@@ -89,13 +89,13 @@ button:disabled{opacity:.6}
 h1{font-size:0;line-height:0}h1 img{display:block;width:min(400px,46vw,92vh);height:auto}#menu h1{margin:-6px 0 0 -12px}#muat h1 img{width:min(620px,88vw,120vh)}
 #muat .moto{font-size:clamp(13px,2.2vh,18px);font-style:italic;letter-spacing:.32em;text-transform:uppercase;margin-top:-8px}#muat .moto i{color:var(--api);font-style:normal;margin:0 .3em 0 0}
 @media(orientation:portrait){#menu h1 img{width:min(74vw,36vh*2)}}
-#menu header{flex:1;display:flex;flex-direction:column;align-items:flex-start;min-height:0;text-shadow:0 1px 3px #000c}#menu h1{margin-bottom:auto}#menu header p{background:#0b0c0fb8;padding:1px 9px;margin:0!important;border-radius:0}#menu header p:not([hidden]):not(:empty){display:block}
+#menu header{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;min-height:0;text-shadow:0 1px 3px #000c}#menu h1{margin-bottom:auto}#menu header p{background:#0b0c0fb8;padding:1px 9px;margin:0!important;border-radius:0}#menu header p:not([hidden]):not(:empty){display:block}
 @media(orientation:landscape){#menu h1 img{width:min(360px,40vw,84vh)}}
 @media(orientation:portrait){#menu h1 img{width:min(58vw,30vh)}#menu header{margin-bottom:6px}#menu header #rek{font-size:16px}#menu header #versi{position:absolute;right:calc(24px + var(--k));top:calc(20px + var(--a))}}
 @media(orientation:portrait){#menu .isi{flex:none;max-height:53dvh}}
 #pTrek{display:grid;grid-template-columns:repeat(3,1fr)}#mbl .muat,#warna .muat{animation:kdm .5s infinite alternate}@keyframes kdm{to{opacity:.45}}
 #barisMobil,#barisWarna{display:grid;gap:5px}#barisMobil[hidden],#barisWarna[hidden]{display:none}#mbl button{padding:0 2px;font-size:15px;white-space:nowrap}#warna:has(button:nth-child(6)){grid-template-columns:repeat(6,1fr)}#warna:has(button:nth-child(7)){grid-template-columns:repeat(7,1fr);gap:4px}#warna:has(button:nth-child(6)) button{border-radius:10px;background-origin:border-box!important}
-@media (max-width:360px){#mbl{display:grid;grid-template-columns:repeat(3,1fr)}}
+#mbl:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(4,1fr)}@media (max-width:360px){#mbl,#mbl:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr)}}
 /* Pesan saat balapan tidak boleh menutupi lintasan: ia menempati tempat selisih waktu (#kw) di kiri atas dan bergantian dengannya, jadi tidak ada area baru yang tertutup di kamera mana pun. */
 #toast,#toast.baik{left:calc(14px + var(--s));top:calc(90px + var(--a));transform:none;max-width:calc(100vw - 148px);padding:3px 9px;margin-left:-4px;font-size:15px;line-height:1.2;text-align:left;background:#0b0c0f8c;color:var(--ink);text-shadow:0 1px 3px #000a}#toast.baik{color:var(--kuning)}
 #toast.on~#kw{visibility:hidden}#sektor i:empty{background:none}
@@ -140,3 +140,4 @@ h1{font-size:0;line-height:0}h1 img{display:block;width:min(400px,46vw,92vh);hei
 @media(orientation:landscape) and (max-height:480px){#menu .aksi #mBareng small{display:block;font-size:12px}#menu header .apa p{font-size:15px;line-height:1.2}#muat{gap:12px}#muat h1 img{width:min(520px,60vw,92vh)}}
 @media(orientation:portrait) and (max-width:359px){#menu header .apa p{font-size:15px}}
 #warna button{background-origin:border-box!important}
+@media(orientation:landscape) and (max-height:480px){#menu header #kredit,#menu header #kreditT{max-width:calc(100vw - min(390px,54vw) - 64px)}}
