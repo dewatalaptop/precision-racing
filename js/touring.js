@@ -36,7 +36,7 @@ export function kulit(k) {
 }
 // mobil bertekstur: kelas bahan -> [warna, kasar, logam, jenis]; jenis 6 cakram rem yang membara, 1 cat berkilap (bagian tembus pada lembar warna = cat, dihitung pola() di gl.js), 5 bertekstur tanpa kilap, 2 karet, 4 lampu rem
 const BT = [[[1, 1, 1], .28, .28, 1], [[1, 1, 1], .8, 0, 5], [[1, 1, 1], .32, .25, 5], [KARET, .8, 0, 2], [hex('#0d0e10'), .6, 0, 0], [hex('#7d8086'), .35, .8, 0], [hex('#f4f8ff'), .1, 0, 3], [hex('#e0101a'), .12, 0, 4], [hex('#6d7076'), .4, .7, 6], [hex('#17181b'), .24, 0, 0]];
-export async function lembar(n) { const i = new Image(); i.src = `assets/touring/${n}.webp?v=2`; await i.decode(); return i; }
+export async function lembar(n) { const i = new Image(); i.src = `assets/touring/${n}.webp?v=3`; await i.decode(); return i; }
 export async function muat(nama) {
   return urai(`assets/touring/${nama}.bin?v=2`, BT, YT);
 }
