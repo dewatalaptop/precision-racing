@@ -51,7 +51,9 @@ export const S_MULAI = sDekat(2, 25);
 // gundukan & lompatan sepanjang lintasan: u = jarak dari awal rintangan
 const fitur = T.fitur(ramp).map(([x, z, geser, L, f, laju, jauh]) => ({ s: sDekat(x, z) + geser, L, f, laju, jauh }));
 function ramp(u, a, b, c, h) { if (u <= 0 || u >= a + b + c) return 0; if (u < a) return h * Math.pow(u / a, 1.25); if (u < a + b) return h * (1 - .06 * Math.sin((u - a) / b * Math.PI)); const t = (u - a - b) / c; return h * (1 - t * t * (3 - 2 * t)); }
-/* permukaan air kubangan: AIR_Y */ const dasar = (x, z) => { const tepi = sm(62, 46, Math.hypot(x, z * 1.15)); const h = ((noise(x / 17 + 9, z / 17 + 4) - .5) * T.dasar[0] + (noise(x / 7 + 3, z / 7 + 8) - .5) * T.dasar[1]) * tepi, K = T.kubangan; if (!K) return h; const d = Math.hypot(x - K[0], z - K[1]) + (noise(x * .5, z * .5) - .5) * 1.4; return h + (AIR_Y - .16 - h) * sm(K[2] + 2.6, K[2] - 1.6, d); };
+// bukit [x, z, lebar, tinggi, jari-jari cincin] dan laut di luar pagar utara (tanah turun ke bawah permukaan air)
+const BK = T.bukit || null, bentukLain = BK || T.laut ? (x, z, h) => { if (BK) for (const [a, b, r, t, c] of BK) { const d = Math.hypot(x - a, z - b) - (c || 0); if (!(c && d < -r * 3)) h += t * Math.exp(-d * d / (r * r)) * (c ? sm(c - 2.4, c - .6, d + c) : 1); } return T.laut ? h + (-1.1 - h) * sm(PAGAR.z0 - .4, PAGAR.z0 - 5.5, z + (noise(x * .13, 7) - .5) * 1.6) : h; } : null;
+/* permukaan air kubangan: AIR_Y */ const dasar = (x, z) => { const tepi = sm(62, 46, Math.hypot(x, z * 1.15)); let h = ((noise(x / 17 + 9, z / 17 + 4) - .5) * T.dasar[0] + (noise(x / 7 + 3, z / 7 + 8) - .5) * T.dasar[1]) * tepi, K = T.kubangan; if (bentukLain) h = bentukLain(x, z, h); if (!K) return h; const d = Math.hypot(x - K[0], z - K[1]) + (noise(x * .5, z * .5) - .5) * 1.4; return h + (AIR_Y - .16 - h) * sm(K[2] + 2.6, K[2] - 1.6, d); };
 export const AIR_Y = -.32;
 
 const profil = new Float64Array(J.n);
@@ -83,7 +85,7 @@ const pp = new Uint8Array(N * N);
   const baris = j => {
     const z = j * CELL - HALF; barisDerau(b17, -HALF / 17 + 9, CELL / 17, z / 17 + 4); barisDerau(b7, -HALF / 7 + 3, CELL / 7, z / 7 + 8); barisDerau(b2, -HALF * 1.9, CELL * 1.9, z * 1.9);
     for (let i = 0; i < N; i++) {
-      const o = j * N + i, x = i * CELL - HALF, q = near[o]; let h = K && Math.hypot(x - K[0], z - K[1]) < K[2] + 3.5 ? dasar(x, z) : ((b17[i] - .5) * D0 + (b7[i] - .5) * D1) * sm(62, 46, Math.sqrt(x * x + z * z * 1.3225));
+      const o = j * N + i, x = i * CELL - HALF, q = near[o]; let h = K && Math.hypot(x - K[0], z - K[1]) < K[2] + 3.5 ? dasar(x, z) : ((b17[i] - .5) * D0 + (b7[i] - .5) * D1) * sm(62, 46, Math.sqrt(x * x + z * z * 1.3225)), ubah = !(K && Math.hypot(x - K[0], z - K[1]) < K[2] + 3.5); if (bentukLain && ubah) h = bentukLain(x, z, h);
       if (q >= 0) {
         const fx = sn[q], fz = cs[q], dx = x - Jx[q], dz = z - Jz[q], t = clamp((dx * fx + dz * fz) / J.ds, -1, 1), l = dx * fz - dz * fx, q2 = (q + (t > 0 ? 1 : n - 1)) % n, w = Math.abs(t), w1 = 1 - w, a = Math.abs(l);
         lat[o] = l; if (DR) { sepanjang[o] = (q + t) * J.ds; let km = 0; for (let e = -7; e <= 7; e++) km += Jk[(q + e + n) % n]; let ke = 0; for (let e = 22; e <= 44; e++) ke += Jk[(q - e + n * 2) % n]; if (km / 15 * Math.sign(l) > .07 || (ke / 23 * -Math.sign(l) > .075 && Math.abs(km / 15) < .07)) kerb[o] = 1; /* sisi dalam tikungan & sisi luar di pintu keluarnya */ } if (l > 0 ? pipaL[q] : pipaR[q]) pp[o] = 1;
@@ -116,7 +118,8 @@ export const diKerb = (x, z) => { if (!kerb || !kerb[sel(x, z)]) return 0; const
 export const permukaan = T.aspal ? (x, z) => { const o = sel(x, z); return Math.abs(lat[o] > 90 ? 99 : bil(lat, x, z)) < HW + (kerb[o] ? .3 : .24) ? 0 : 2; } : (x, z) => { const a = Math.abs(lat[sel(x, z)]); return a < HW + .1 ? 0 : a < HW + .9 ? 1 : 2; };
 
 // ---- benda diam: {jenis,x,z,yaw,r,h,...}; r = jari-jari tabrakan
-const diAir = (x, z) => T.kubangan && Math.hypot(x - T.kubangan[0], z - T.kubangan[1]) < T.kubangan[2] + 1.2;
+export const POHON = { rimba: .24, akasia: .17, kelapa: .15, cemara: .2, sakura: .2 };   // jenis berbatang -> jari-jari tabrakan
+const diAir = (x, z) => T.laut && z < PAGAR.z0 - .5 || T.kubangan && Math.hypot(x - T.kubangan[0], z - T.kubangan[1]) < T.kubangan[2] + 1.2;
 export const benda = [], flora = [];
 {
   const rnd = acak(77), tambah = (jenis, x, z, r, h, o = {}) => benda.push({ jenis, x, z, r, h, yaw: rnd() * 6.28, s: 1, y: tinggiDi(x, z), ...o });
@@ -131,13 +134,18 @@ export const benda = [], flora = [];
   for (const [px, pz, sd] of T.batang || []) { const i = dekat(px, pz), d = sd * (HW + 1.5), x = J.x[i] + Math.cos(J.yaw[i]) * d, z = J.z[i] - Math.sin(J.yaw[i]) * d, y = J.yaw[i] + (rnd() - .5) * .3; if (Math.abs(latDi(x, z)) < HW + 1.1) continue; const pj = 1.5 + rnd() * .7; for (let q = -4; q <= 4; q++) tambah(q ? 'maya' : 'batang', x + Math.sin(y) * q / 4 * pj, z + Math.cos(y) * q / 4 * pj, .24, .42, { yaw: y, pj }); }
   petak(T.tunggul || 0, 1.3, (x, z) => tambah('tunggul', x, z, .3, .42)); petak(T.rayap || 0, 1.5, (x, z) => { const s = .6 + rnd() * .8; tambah('rayap', x, z, .34 * s, 1.1 * s, { s }); });
   // flora: pohon berbatang ikut bertabrakan
-  for (const f of T.flora) { const ada = []; for (let q = 0; q < f.n * 50 && ada.length < f.n; q++) { const lr = f.t === 'rimba' || f.t === 'akasia' ? 9 : 1, x = PAGAR.x0 - lr + rnd() * (PAGAR.x1 - PAGAR.x0 + lr * 2), z = PAGAR.z0 - lr + rnd() * (PAGAR.z1 - PAGAR.z0 + lr * 2), a = Math.abs(latDi(x, z)), s = f.s[0] + Math.pow(rnd(), 1.4) * (f.s[1] - f.s[0]); if (a < HW + f.hindar * (.7 + .3 * s) || diAir(x, z) || Math.hypot(x * .7, z - 31) < (lr > 1 ? 7.5 : 4)) continue; if (T.aspal && lr > 1 && z > -35 && z < 34 && x > -49 && x < 45) continue; /* pandangan dari panggung pilot tetap bersih */ if (lr === 1 && noise(x * .22 + 60, z * .22) < .42) continue; if (ada.some(o => Math.hypot(o.x - x, o.z - z) < f.jr * (.75 + .25 * s)) || !lepas(x, z, lr > 1 ? .5 : .1)) continue; const o = { t: f.t, x, z, y: tinggiDi(x, z) - .03, s, yaw: rnd() * 6.283, w: rnd() }; ada.push(o); flora.push(o); }
+  for (const f of T.flora) { const ada = []; for (let q = 0; q < f.n * 50 && ada.length < f.n; q++) { const lr = POHON[f.t] ? 9 : 1, x = PAGAR.x0 - lr + rnd() * (PAGAR.x1 - PAGAR.x0 + lr * 2), z = PAGAR.z0 - lr + rnd() * (PAGAR.z1 - PAGAR.z0 + lr * 2), a = Math.abs(latDi(x, z)), s = f.s[0] + Math.pow(rnd(), 1.4) * (f.s[1] - f.s[0]); if (a < HW + f.hindar * (.7 + .3 * s) || diAir(x, z) || Math.hypot(x * .7, z - 31) < (lr > 1 ? 7.5 : 4)) continue; if (T.aspal && lr > 1 && z > -35 && z < 34 && x > -49 && x < 45) continue; /* pandangan dari panggung pilot tetap bersih */ if (lr === 1 && noise(x * .22 + 60, z * .22) < .42) continue; if (ada.some(o => Math.hypot(o.x - x, o.z - z) < f.jr * (.75 + .25 * s)) || !lepas(x, z, lr > 1 ? .5 : .1)) continue; const o = { t: f.t, x, z, y: tinggiDi(x, z) - .03, s, yaw: rnd() * 6.283, w: rnd() }; ada.push(o); flora.push(o); }
     // pohon di luar pagar yang menutupi layar besar tidak ditanam (yang di dalam pagar tidak disentuh supaya lintasan tetap sama)
     const tutup = o => (o.x < PAGAR.x0 || o.x > PAGAR.x1 || o.z < PAGAR.z0 || o.z > PAGAR.z1) && LAYAR.some(([x, z, y, w]) => { const dx = o.x - x, dz = o.z - z, a = dx * Math.cos(y) - dz * Math.sin(y), d = dx * Math.sin(y) + dz * Math.cos(y); return Math.abs(a) < w / 2 + 2.4 && d > -2.6 && d < 14; });
     for (let i = ada.length; i--;) if (tutup(ada[i])) { flora.splice(flora.indexOf(ada[i]), 1); ada.splice(i, 1); }
-    for (const o of ada) if (f.t === 'rimba' || f.t === 'akasia') tambah('pohon', o.x, o.z, (f.t === 'rimba' ? .24 : .17) * o.s, 6); }
+    for (const o of ada) if (POHON[f.t]) tambah('pohon', o.x, o.z, POHON[f.t] * o.s, 6); }
+  // payung pantai mengelilingi laguna, batu belerang di tepi danau kawah
+  if (T.laut) for (let i = 0; i < 9; i++) { const K = T.kubangan, a = i * .698 + .2, x = K[0] + Math.cos(a) * (K[2] + 2.9), z = K[1] + Math.sin(a) * (K[2] + 2.1); if (Math.abs(latDi(x, z)) > HW + 1.6 && lepas(x, z, .8)) tambah('payung', x, z, .07, 2.2, { w: i }); }
+  if (T.belerang) for (let i = 0; i < 46; i++) { const K = T.kubangan, a = i * .1366 * 1.0 + rnd() * .1, q = K[2] + .2 + rnd() * 2.2, x = K[0] + Math.cos(a) * q, z = K[1] + Math.sin(a) * q, s = .12 + rnd() ** 2 * .42; if (Math.abs(latDi(x, z)) > HW + 1.4 + s) tambah('batu', x, z, s * .85, s * .8, { s, kuning: .55 + rnd() * .45 }); }
   for (const x of [-2.3, 2.3]) for (const z of [30.2, 32.4]) tambah('tiang', x, z, .07, 3);
 }
+// tiang lampu sorot sirkuit malam: berselang-seling di luar dinding [x, z, arah ke lintasan]
+export const LAMPU = T.malam ? (() => { const o = []; for (let q = 0; q < 24; q++) { const i = Math.round((q + .5) / 24 * J.n) % J.n; for (const s of q % 2 ? [1, -1] : [-1, 1]) { const d = s * (T.pembatas + .75), x = J.x[i] + Math.cos(J.yaw[i]) * d, z = J.z[i] - Math.sin(J.yaw[i]) * d, l = Math.abs(latDi(x, z)); if (l > T.pembatas + .45 && Math.hypot(x, z - 31) > 6 && z > PAGAR.z0 + .5) { o.push([x, z, Math.atan2(J.x[i] - x, J.z[i] - z), tinggiDi(x, z)]); break; } } } return o; })() : [];
 // garis balap: garis tengah yang diregangkan di dalam lebar lintasan
 export const garis = (() => {
   const st = 4, n = Math.floor(J.n / st), o = new Float64Array(n), M = T.aspal ? HW - .75 : 1.35, X = new Float64Array(n), Z = new Float64Array(n), cs = new Float64Array(n), sn = new Float64Array(n), px = i => X[i] + cs[i] * o[i], pz = i => Z[i] - sn[i] * o[i];
