@@ -1,8 +1,10 @@
 // Papan sponsor: semua merek fiktif (dicari di web 29 Des 2026, tidak ada perusahaan bernama sama). Logo digambar kode, tanpa unduhan.
-// Atlas 1024x1024: 14 papan 512x128 (2 kolom x 7 baris) + baris terbawah untuk gerbang & panggung.
+// Nuvora Systems (nuvora-systems.com) adalah perusahaan pemilik game, bukan fiktif; gambarnya assets/merek/nuvora.webp dari tools/papan-nuvora.cjs.
+// Atlas 1024x1664: 14 papan 512x128 (2 kolom x 7 baris), baris ke-8 gerbang & panggung, lalu layar besar Nuvora 1024x512 dan dua spanduk Nuvora.
 import { T } from './trek.js';
-export const JUMLAH = 14, BARIS = 8;
-export const uvPapan = n => { const u = n % 2 / 2, v = Math.floor(n / 2) / BARIS; return [u + .003, v + 1 / BARIS - .002, u + .497, v + .002]; }, uvGerbang = [0, .998, 1, 1 - 1 / BARIS + .002];
+const BARIS = 13, URUT = [24, 1, 2, 5, 25, 3, 4, 7, 24, 8, 6, 12, 25, 9, 10, 0, 24, 11, 13];   // nomor petak; 24 & 25 = spanduk Nuvora, muncul paling sering
+export const JUMLAH = URUT.length;
+export const uvPapan = i => { const n = URUT[i % JUMLAH], u = n % 2 / 2, v = Math.floor(n / 2) / BARIS; return [u + .003, v + 1 / BARIS - .002, u + .497, v + .002]; }, uvGerbang = [0, 8 / BARIS - .0015, 1, 7 / BARIS + .0015], uvLayar = [.002, 12 / BARIS - .0015, .998, 8 / BARIS + .0015];
 const TAU = Math.PI * 2, poli = (g, ...t) => { g.beginPath(); t.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }, segi = (g, n, r, a = 0) => { g.beginPath(); for (let i = 0; i < n; i++) g.lineTo(Math.cos(a + i * TAU / n) * r, Math.sin(a + i * TAU / n) * r); g.closePath(); }, bulat = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
 // lambang dalam ruang -40..40; a warna utama, b warna kedua, d warna dasar papan
 const LAMBANG = {
@@ -37,12 +39,12 @@ const MEREK = [
   ['PRECISION CUP', '1:10 SCALE RC CHAMPIONSHIP', 'piala', ['#e00914', '#a9060f', '#ffffff', '#ffd45a'], 1, 0],
   ['VOLTARYX', '2S LIPO  7600 mAh  RACE PACK', 'petir', ['#27d3ff', '#0fb2e6', '#071a33', '#ffffff'], 1, 3]
 ];
-export const STIKER = ['VOLTARYX', 'GRIPMONDO', 'TORQUENZA', 'KIRONYX'];
+export const STIKER = ['NUVORA', 'VOLTARYX', 'GRIPMONDO', 'KIRONYX'];
 const F = "'Saira Condensed','Arial Narrow',sans-serif";
 // tulisan dengan jarak huruf (Safari lama belum punya letterSpacing), dimampatkan bila melewati lebar
 function tulis(g, s, x, y, px, lebar, jarak, tebal, miring) { g.font = `${miring ? 'italic ' : ''}${tebal} ${px}px ${F}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const w = [...s].map(c => g.measureText(c).width + jarak), total = w.reduce((a, b) => a + b, -jarak), k = Math.min(1.22, lebar / total); g.save(); g.translate(x, y); g.scale(k, 1); let q = 0; [...s].forEach((c, i) => { g.fillText(c, q, 0); q += w[i]; }); g.restore(); return total * k; }
-export function atlasSpanduk() {
-  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
+export function atlasSpanduk(nuvora) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1664; const g = c.getContext('2d');
   MEREK.forEach(([nama, usaha, l, [d, d2, w, a], miring, jarak], i) => { const x = i % 2 * 512, y = Math.floor(i / 2) * 128; g.save(); g.beginPath(); g.rect(x, y, 512, 128); g.clip(); g.translate(x, y); g.fillStyle = d; g.fillRect(0, 0, 512, 128); g.fillStyle = d2; poli(g, [430, 0], [512, 0], [512, 128], [372, 128]); g.fillStyle = a; g.fillRect(0, 121, 512, 7); g.save(); g.translate(66, 61); g.scale(1.1, 1.1); LAMBANG[l](g, l === 'bendera' ? '#f4f6f8' : l === 'petir' || l === 'rotor' || l === 'karbon' || l === 'lapis' || l === 'surya' || l === 'lensa' || l === 'cip' ? a === '#ffffff' ? w : a : w, l === 'bendera' ? '#0b0c0f' : l === 'petir' ? d2 : l === 'karbon' || l === 'lapis' || l === 'cip' || l === 'lensa' ? w : a, d); g.restore(); g.fillStyle = w; tulis(g, nama, 126, 75, 74, 368, jarak, 800, miring); g.fillStyle = a; tulis(g, usaha, 128, 108, 27, 362, 2.4, 800, 0); g.restore(); });
-  g.fillStyle = '#121317'; g.fillRect(0, 896, 1024, 128); for (const x0 of [0, 880]) for (let i = 0; i < 9; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#f4f4f0' : '#121317'; g.fillRect(x0 + i * 16, 896 + j * 16, 16, 16); } g.fillStyle = '#f4f6f8'; tulis(g, 'PRECISION RACING', 178, 975, 88, 668, 5, 800, 1); g.fillStyle = '#ffd45a'; tulis(g, T.pembatas ? 'RC TOURING 1:10  ONLINE MULTIPLAYER' : 'RC OFF-ROAD 1:10  ONLINE MULTIPLAYER', 180, 1010, 30, 664, 4, 800, 0); return c;
+  g.fillStyle = '#121317'; g.fillRect(0, 896, 1024, 128); for (const x0 of [0, 880]) for (let i = 0; i < 9; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#f4f4f0' : '#121317'; g.fillRect(x0 + i * 16, 896 + j * 16, 16, 16); } g.fillStyle = '#f4f6f8'; tulis(g, 'PRECISION RACING', 178, 975, 88, 668, 5, 800, 1); g.fillStyle = '#ffd45a'; tulis(g, T.pembatas ? 'RC TOURING 1:10  ONLINE MULTIPLAYER' : 'RC OFF-ROAD 1:10  ONLINE MULTIPLAYER', 180, 1010, 30, 664, 4, 800, 0); if (nuvora) g.drawImage(nuvora, 0, 1024, 1024, 640); return c;
 }

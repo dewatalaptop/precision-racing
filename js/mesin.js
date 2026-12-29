@@ -18,8 +18,13 @@ function pita(sr, nada, desis) {
   for (const [o, a, tajam, halus] of desis) { const k = bulat(o) / L; let y = 0, y2 = 0; for (let i = -400; i < L; i++) { const w = acak() * 2 - 1; y += (w - y) * halus; y2 += (y - y2) * .06; if (i >= 0) h[i] += a * (y - y2) * (.12 + (.5 + .5 * sinus(i * k)) ** tajam * (1 + .5 * g2[i])); } }
   const s = Math.min(300, L); for (let i = 0; i < s; i++) { const t = i / s; h[L - s + i] = h[L - s + i] * (1 - t) + h[0] * t; } return rata(h, .2);
 }
-// bunyi benturan plastik/sasis: beberapa ragam getar yang cepat padam + ketukan awal
-function ketuk(sr, ragam, lama, desis) { const L = sr * lama | 0, h = new Float32Array(L); for (const [f, a, d] of ragam) { const p = acak(); for (let i = 0; i < L; i++) h[i] += a * Math.exp(-i / sr / d) * sinus(i * f / sr + p); } let y = 0; for (let i = 0; i < L; i++) { y += (acak() * 2 - 1 - y) * .55; h[i] = (h[i] + y * desis * Math.exp(-i / sr / .006)) * Math.min(1, i / (sr * .0006)) * Math.min(1, (L - i) / (sr * .01)); } let m = 0; for (const v of h) m = Math.max(m, Math.abs(v)); for (let i = 0; i < L; i++) h[i] /= m; return h; }
+// bunyi benturan: lapisan desis pendek (tumpul -> tajam) lalu derik sambungan yang longgar. Tanpa getar bernada: nada yang bergaung terdengar seperti batu berongga.
+// lapis: [batas atas Hz, batas bawah Hz, keras, padam (dtk), tunda (dtk)]; derik: [jumlah, keras, rentang (dtk)]
+function hentak(sr, lama, lapis, [nd, kd, rd]) {
+  const L = sr * lama | 0, h = new Float32Array(L), isi = (atas, bawah, keras, padam, mulai) => { const p = 1 - Math.exp(-6.2832 * atas / sr), q = 1 - Math.exp(-6.2832 * bawah / sr), o = mulai * sr | 0, x = new Float32Array(Math.max(1, Math.min(L - o, padam * 7 * sr | 0))); let a = 0, b = 0, c = 0, m = 1e-9; for (let i = -200; i < x.length; i++) { a += (acak() * 2 - 1 - a) * p; b += (a - b) * p; c += (b - c) * q; if (i >= 0) { x[i] = b - c; m += x[i] ** 2; } } m = Math.sqrt(m / x.length); for (let i = 0; i < x.length; i++) h[o + i] += x[i] / m * keras * Math.min(1, i / (sr * .0007)) * Math.exp(-i / sr / padam); };
+  for (const l of lapis) isi(...l); for (let i = 0; i < nd; i++) { const t = .014 + acak() ** 1.5 * rd; isi(2600 + acak() * 3600, 900 + acak() * 900, kd * (.35 + .65 * acak()) * (1 - .75 * t / (rd + .014)), .0014 + acak() * .0026, t); }
+  let m = 0; for (const v of h) m = Math.max(m, Math.abs(v)); for (let i = 0; i < L; i++) h[i] = Math.tanh(h[i] / m * 1.6) / .92 * Math.min(1, (L - i) / (sr * .01)); return h;
+}
 // ban di tanah berkerikil: gemeretak kering dari desis pendek yang rapat. Sengaja tanpa nada: butiran bernada terdengar seperti tetesan air.
 function kerikil(sr) { const L = sr * 2, h = new Float32Array(L), ds = Float32Array.from({ length: L }, () => acak() * 2 - 1); for (let n = 0; n < 2000; n++) { const a = acak() * L | 0, d = sr * (.0015 + acak() * .006), g = .5 + acak() * .7, s = .12 + acak() * .3; const pd = Math.exp(-1 / d), o = acak() * L | 0; let y = 0, z = 0, e = g; for (let i = 0; i < d * 4; i++) { y += (ds[(o + i) % L] - y) * s; z += (y - z) * .03; e *= pd; h[(a + i) % L] += Math.min(1, i / (d * .4)) * e * (y - z); } } return rata(h, .16); }
 export function bahan(sr) {
@@ -28,5 +33,6 @@ export function bahan(sr) {
     : [[1, .34, .02, .5, .15], [2, .26, .03, 1, .25], [4, .14, .04, 1, .3], [e, .16, .06, 1, .4], [gd, .46, .05, rd, .35], [gd * 2, .30, .08, sp, .4], [gd * 3, .14, .10, rd, .45], [p, .34, .07, sp, .5], [p * 2, .13, .12, sp, .5]];
   const lepas = ASPAL ? [[1, .22, .03, .5, .2], [gd, .40, .09, rd, .5], [gd * 2, .16, .14, rd, .5], [p, .06, .12, sp, .6]] : [[1, .16, .03, .5, .2], [gd, .44, .08, rd, .55], [gd * 2, .24, .12, sp, .55], [p, .15, .10, sp, .65]];
   return { beban: pita(sr, beban, [[gd, .9, 3, .5], [p, .5, 2, .8]]), lepas: pita(sr, lepas, [[gd, 2.2, 4, .4], [p, 1, 2, .7]]), kerikil: kerikil(sr),
-    plastik: ketuk(sr, [[610, .5, .020], [1130, .8, .016], [1740, .6, .012], [2660, .45, .008], [4100, .25, .005]], .12, .9), sasis: ketuk(sr, [[172, .9, .034], [318, .8, .026], [540, .55, .020], [905, .4, .014], [1510, .3, .009], [2480, .2, .006]], .2, .8) };
+    // tiga ragam tiap bunyi supaya benturan berturut-turut tidak terdengar sama
+    ...Object.fromEntries([0, 1, 2].flatMap(i => [['sasis' + i, hentak(sr, .24, [[210, 45, 1, .030, 0], [900, 160, .75, .013, .001], [3400, 700, .46, .005, 0], [420, 90, .30, .022, .026 + i * .006]], [7, .15, .13])], ['plastik' + i, hentak(sr, .16, [[3800, 700, .9, .008, 0], [1500, 260, .7, .013, 0], [6500, 2200, .30, .0035, .002], [2600, 600, .28, .008, .015 + i * .005]], [6, .22, .08])]])) };
 }

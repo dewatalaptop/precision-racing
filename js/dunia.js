@@ -3,6 +3,7 @@ import { T } from './trek.js';
 export const S = 128, N = 1024, CELL = S / N, HALF = S / 2, HW = T.hw || 2.05;   // HW: setengah lebar lintasan
 export const PIPE_R = 0.05;
 export const PAGAR = { x0: -52, x1: 47, z0: -38, z1: 33.5 };
+export const LAYAR = [[-3, -48, 0, 15], [57, 4, -Math.PI / 2, 12], [-61, 1, Math.PI / 2, 12]];   // layar besar di luar pagar: x, z, arah, lebar
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -131,6 +132,9 @@ export const benda = [], flora = [];
   petak(T.tunggul || 0, 1.3, (x, z) => tambah('tunggul', x, z, .3, .42)); petak(T.rayap || 0, 1.5, (x, z) => { const s = .6 + rnd() * .8; tambah('rayap', x, z, .34 * s, 1.1 * s, { s }); });
   // flora: pohon berbatang ikut bertabrakan
   for (const f of T.flora) { const ada = []; for (let q = 0; q < f.n * 50 && ada.length < f.n; q++) { const lr = f.t === 'rimba' || f.t === 'akasia' ? 9 : 1, x = PAGAR.x0 - lr + rnd() * (PAGAR.x1 - PAGAR.x0 + lr * 2), z = PAGAR.z0 - lr + rnd() * (PAGAR.z1 - PAGAR.z0 + lr * 2), a = Math.abs(latDi(x, z)), s = f.s[0] + Math.pow(rnd(), 1.4) * (f.s[1] - f.s[0]); if (a < HW + f.hindar * (.7 + .3 * s) || diAir(x, z) || Math.hypot(x * .7, z - 31) < (lr > 1 ? 7.5 : 4)) continue; if (T.aspal && lr > 1 && z > -35 && z < 34 && x > -49 && x < 45) continue; /* pandangan dari panggung pilot tetap bersih */ if (lr === 1 && noise(x * .22 + 60, z * .22) < .42) continue; if (ada.some(o => Math.hypot(o.x - x, o.z - z) < f.jr * (.75 + .25 * s)) || !lepas(x, z, lr > 1 ? .5 : .1)) continue; const o = { t: f.t, x, z, y: tinggiDi(x, z) - .03, s, yaw: rnd() * 6.283, w: rnd() }; ada.push(o); flora.push(o); }
+    // pohon di luar pagar yang menutupi layar besar tidak ditanam (yang di dalam pagar tidak disentuh supaya lintasan tetap sama)
+    const tutup = o => (o.x < PAGAR.x0 || o.x > PAGAR.x1 || o.z < PAGAR.z0 || o.z > PAGAR.z1) && LAYAR.some(([x, z, y, w]) => { const dx = o.x - x, dz = o.z - z, a = dx * Math.cos(y) - dz * Math.sin(y), d = dx * Math.sin(y) + dz * Math.cos(y); return Math.abs(a) < w / 2 + 2.4 && d > -2.6 && d < 14; });
+    for (let i = ada.length; i--;) if (tutup(ada[i])) { flora.splice(flora.indexOf(ada[i]), 1); ada.splice(i, 1); }
     for (const o of ada) if (f.t === 'rimba' || f.t === 'akasia') tambah('pohon', o.x, o.z, (f.t === 'rimba' ? .24 : .17) * o.s, 6); }
   for (const x of [-2.3, 2.3]) for (const z of [30.2, 32.4]) tambah('tiang', x, z, .07, 3);
 }

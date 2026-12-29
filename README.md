@@ -31,6 +31,8 @@ Tanpa rekaman dan tanpa unduhan: `js/mesin.js` menghitung bunyi motor, pinion, d
 
 `js/sponsor.js`: sepuluh merek fiktif + papan milik game, logo digambar kode. Nama baru wajib dicari dulu di web supaya tidak sama dengan perusahaan sungguhan. Lihat hasil: `node tools/foto-papan.cjs <folder>`.
 
+Nuvora Systems adalah sponsor utama: tiga layar LED besar (`LAYAR` di `js/dunia.js`) dan spanduk. Gambarnya dibuat `tools/papan-nuvora.cjs`; lihat di trek dengan `tools/foto-layar.cjs <folder>`.
+
 ## Setelan
 
 Tanpa slider: nilai diubah lewat tombol − dan + (`penyetel` di `js/tata.js`) supaya menggulir tidak mengubah apa pun. Setelan yang tidak berpengaruh pada cara mengemudi yang dipilih disembunyikan. Uji: `node tools/uji-atur.cjs`, foto: `node tools/foto-atur.cjs <folder>`.
