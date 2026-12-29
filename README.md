@@ -27,6 +27,10 @@ Balapan 2 sampai 5 pemain, masing-masing di ponselnya. `js/bareng.js` (layar & a
 
 Tanpa rekaman dan tanpa unduhan: `js/mesin.js` menghitung bunyi motor, pinion, dan gardan dari jumlah gigi (truk 13/54 & 13:37, touring 35/78 & 2:1), lalu `js/suara.js` memutarnya sesuai putaran roda di fisika. Ada dua lapis: berbeban (gas) dan terbawa roda (lepas gas). Tambahannya servo, kerikil, karet terseret, dan ketukan sasis/bodi. Uji: `node tools/uji-suara.cjs <trek> keluaran.wav` merekam balapan auto-pilot.
 
+## Papan sponsor
+
+`js/sponsor.js`: sepuluh merek fiktif + papan milik game, logo digambar kode. Nama baru wajib dicari dulu di web supaya tidak sama dengan perusahaan sungguhan. Lihat hasil: `node tools/foto-papan.cjs <folder>`.
+
 ## Setelan
 
 Tanpa slider: nilai diubah lewat tombol − dan + (`penyetel` di `js/tata.js`) supaya menggulir tidak mengubah apa pun. Setelan yang tidak berpengaruh pada cara mengemudi yang dipilih disembunyikan. Uji: `node tools/uji-atur.cjs`, foto: `node tools/foto-atur.cjs <folder>`.

@@ -1,7 +1,8 @@
 // Perender WebGL2 mandiri. Cahaya matahari + langit diambil dari foto HDR yang sama dengan latar, bayangan diam dipanggang sekali saat mulai.
 import * as D from './dunia.js';
 import { modelCorak, corakBodi, modelAntena, CORAK, NT, ANT } from './mobil.js';
-import { bangunSirkuit, atlasSpanduk } from './sirkuit.js';
+import { bangunSirkuit } from './sirkuit.js';
+import { atlasSpanduk } from './sponsor.js';
 import { VSIZE, hex } from './bentuk.js';
 import { T as TR, ASPAL } from './trek.js';
 import { modelFlora, JAUH, TINGGI } from './flora.js';

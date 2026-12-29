@@ -1,5 +1,6 @@
 // Mobil touring. Bodi utama: assets/touring/bodi.bin, dibuat tools/bodi-aventador.mjs dari model "Lamborghini Aventador LP700-4 (untextured)"
 // karya Todarac (sketchfab.com/todarac), lisensi CC-BY 4.0, diubah: logo dibuang, kit bodi lebar & sayap ditambahkan. Roda dan stiker dibuat di sini.
+import { STIKER } from './sponsor.js';
 import { Mesh, hex } from './bentuk.js';
 import { SPEK as S } from './fisika.js';
 const KARET = hex('#1a1a1b'), PI = Math.PI, SK = S.tz / 1.35, YT = -.035; let A = null;   // SK: meter asli -> skala RC; YT: tinggi aspal terhadap pusat mobil
@@ -30,7 +31,7 @@ export function kulit(k) {
   jajar(8, 204, 288, 192, 34, '#0b0c0f'); jajar(16, 210, 272, 180, 32, '#fbfbf8'); jajar(16, 362, 272 - 5, 28, 5, k.b === '#0d0f12' || k.b === '#0a0d18' ? k.a : k.b); teks(k.no, 150, 290, 178, 220, '#0b0c0f'); teks('RC TOURING', 146, 377, 25, 200, '#ffffff');
   g.fillStyle = '#0c0d10'; g.fillRect(304, 196, 720, 98); jajar(312, 200, 700, 8, 3, k.pola[0] ? k.c : k.a); teks('PRECISION RACING', 665, 251, 88, 680, '#f4f6f8');   // sayap
   // tumpukan sponsor & bendera
-  g.fillStyle = '#d8101c'; g.fillRect(420, 306, 66, 22); g.fillStyle = '#ffffff'; g.fillRect(420, 328, 66, 22); [['3S LIPO', 374], ['BAN SPONS', 414], ['OLI PEREDAM', 454], ['TANAH AIR', 492]].forEach(([t, y]) => teks(t, 460, y, 41, 280, k.t));
+  g.fillStyle = '#d8101c'; g.fillRect(420, 306, 66, 22); g.fillStyle = '#ffffff'; g.fillRect(420, 328, 66, 22); STIKER.map((t, i) => [t, [374, 414, 454, 492][i]]).forEach(([t, y]) => teks(t, 460, y, 41, 280, k.t));
   if (!k.pola[0]) jajar(622, 406, 396, 98, 40, k.b); teks('PRECISION', 820, 457, 92, 300, k.pola[0] ? k.t : '#ffffff'); g.fillStyle = k.a; g.fillRect(6, 410, 292, 96); teks(k.no, 150, 460, 96, 200, k.t); return cv;
 }
 // mobil bertekstur: kelas bahan -> [warna, kasar, logam, jenis]; jenis 6 cakram rem yang membara, 1 cat berkilap (bagian tembus pada lembar warna = cat, dihitung pola() di gl.js), 5 bertekstur tanpa kilap, 2 karet, 4 lampu rem
