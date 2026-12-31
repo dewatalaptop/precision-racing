@@ -4,6 +4,8 @@ export const S = 128, N = 1024, CELL = S / N, HALF = S / 2, HW = T.hw || 2.05;  
 export const PIPE_R = 0.05;
 export const PAGAR = { x0: -52, x1: 47, z0: -38, z1: 33.5 };
 export const LAYAR = [[-3, -48, 0, 15], [57, 4, -Math.PI / 2, 12], [-61, 1, Math.PI / 2, 12]];   // layar besar di luar pagar: x, z, arah, lebar
+const TRIBUN0 = [[-19, 34.9, Math.PI, 9], [18.5, 34.9, Math.PI, 9], ...(T.laut ? [] : [[25, -39.5, 0, 8]]), [-53.5, -21, Math.PI / 2, 7], [48.5, -20, -Math.PI / 2, 7]];   // tribun penonton di luar pagar: x, z depan, arah, lebar
+export const TENDA = T.pembatas ? [-27, -22, -17, -12, -7, 8, 13, 18, 23].map(x => [x, 31.7]) : [[-10.6, 35.2], [-6.8, 35.2], [6.4, 35.2], [10.2, 35.2]];   // tenda paddock: di dalam pagar (touring) atau di belakangnya (off-road)
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -136,14 +138,17 @@ export const benda = [], flora = [];
   // flora: pohon berbatang ikut bertabrakan
   for (const f of T.flora) { const ada = []; for (let q = 0; q < f.n * 50 && ada.length < f.n; q++) { const lr = POHON[f.t] ? 9 : 1, x = PAGAR.x0 - lr + rnd() * (PAGAR.x1 - PAGAR.x0 + lr * 2), z = PAGAR.z0 - lr + rnd() * (PAGAR.z1 - PAGAR.z0 + lr * 2), a = Math.abs(latDi(x, z)), s = f.s[0] + Math.pow(rnd(), 1.4) * (f.s[1] - f.s[0]); if (a < HW + f.hindar * (.7 + .3 * s) || diAir(x, z) || Math.hypot(x * .7, z - 31) < (lr > 1 ? 7.5 : 4)) continue; if (T.aspal && lr > 1 && z > -35 && z < 34 && x > -49 && x < 45) continue; /* pandangan dari panggung pilot tetap bersih */ if (lr === 1 && noise(x * .22 + 60, z * .22) < .42) continue; if (ada.some(o => Math.hypot(o.x - x, o.z - z) < f.jr * (.75 + .25 * s)) || !lepas(x, z, lr > 1 ? .5 : .1)) continue; const o = { t: f.t, x, z, y: tinggiDi(x, z) - .03, s, yaw: rnd() * 6.283, w: rnd() }; ada.push(o); flora.push(o); }
     // pohon di luar pagar yang menutupi layar besar tidak ditanam (yang di dalam pagar tidak disentuh supaya lintasan tetap sama)
-    const tutup = o => (o.x < PAGAR.x0 || o.x > PAGAR.x1 || o.z < PAGAR.z0 || o.z > PAGAR.z1) && LAYAR.some(([x, z, y, w]) => { const dx = o.x - x, dz = o.z - z, a = dx * Math.cos(y) - dz * Math.sin(y), d = dx * Math.sin(y) + dz * Math.cos(y); return Math.abs(a) < w / 2 + 2.4 && d > -2.6 && d < 14; });
+    const luarPagar = o => o.x < PAGAR.x0 || o.x > PAGAR.x1 || o.z < PAGAR.z0 || o.z > PAGAR.z1, tutup = o => luarPagar(o) && LAYAR.some(([x, z, y, w]) => { const dx = o.x - x, dz = o.z - z, a = dx * Math.cos(y) - dz * Math.sin(y), d = dx * Math.sin(y) + dz * Math.cos(y); return Math.abs(a) < w / 2 + 2.4 && d > -2.6 && d < 14; });
     for (let i = ada.length; i--;) if (tutup(ada[i])) { flora.splice(flora.indexOf(ada[i]), 1); ada.splice(i, 1); }
-    for (const o of ada) if (POHON[f.t]) tambah('pohon', o.x, o.z, POHON[f.t] * o.s, 6); }
+    // begitu juga di tapak tribun & tenda; angka acaknya tetap dipakai supaya letak benda lain tidak bergeser
+    const tapak = o => luarPagar(o) && (TRIBUN0.some(([x, z, y, w]) => { const dx = o.x - x, dz = o.z - z, a = dx * Math.cos(y) - dz * Math.sin(y), d = dx * Math.sin(y) + dz * Math.cos(y); return Math.abs(a) < w / 2 + 1.4 && d > -4.6 && d < 2.5; }) || TENDA.some(([x, z]) => Math.hypot(o.x - x, o.z - z) < 2.6));
+    for (const o of ada) if (POHON[f.t]) { if (tapak(o)) { flora.splice(flora.indexOf(o), 1); rnd(); } else tambah('pohon', o.x, o.z, POHON[f.t] * o.s, 6); } }
   // payung pantai mengelilingi laguna, batu belerang di tepi danau kawah
   if (T.laut) for (let i = 0; i < 9; i++) { const K = T.kubangan, a = i * .698 + .2, x = K[0] + Math.cos(a) * (K[2] + 2.9), z = K[1] + Math.sin(a) * (K[2] + 2.1); if (Math.abs(latDi(x, z)) > HW + 1.6 && lepas(x, z, .8)) tambah('payung', x, z, .07, 2.2, { w: i }); }
   if (T.belerang) for (let i = 0; i < 46; i++) { const K = T.kubangan, a = i * .1366 * 1.0 + rnd() * .1, q = K[2] + .2 + rnd() * 2.2, x = K[0] + Math.cos(a) * q, z = K[1] + Math.sin(a) * q, s = .12 + rnd() ** 2 * .42; if (Math.abs(latDi(x, z)) > HW + 1.4 + s) tambah('batu', x, z, s * .85, s * .8, { s, kuning: .55 + rnd() * .45 }); }
   for (const x of [-2.3, 2.3]) for (const z of [30.2, 32.4]) tambah('tiang', x, z, .07, 3);
 }
+export const TRIBUN = TRIBUN0.map(([x, z, a, w]) => { const c = Math.cos(a), s = Math.sin(a); let y = -9; for (const p of [-1, 0, 1]) for (const q of [.4, -1.4, -3]) y = Math.max(y, tinggiDi(x + p * w / 2 * c + q * s, z - p * w / 2 * s + q * c)); return [x, z, a, w, y]; });   // + tinggi dasar
 // tiang lampu sorot sirkuit malam: berselang-seling di luar dinding [x, z, arah ke lintasan]
 export const LAMPU = T.malam ? (() => { const o = []; for (let q = 0; q < 24; q++) { const i = Math.round((q + .5) / 24 * J.n) % J.n; for (const s of q % 2 ? [1, -1] : [-1, 1]) { const d = s * (T.pembatas + .75), x = J.x[i] + Math.cos(J.yaw[i]) * d, z = J.z[i] - Math.sin(J.yaw[i]) * d, l = Math.abs(latDi(x, z)); if (l > T.pembatas + .45 && Math.hypot(x, z - 31) > 6 && z > PAGAR.z0 + .5) { o.push([x, z, Math.atan2(J.x[i] - x, J.z[i] - z), tinggiDi(x, z)]); break; } } } return o; })() : [];
 // garis balap: garis tengah yang diregangkan di dalam lebar lintasan
