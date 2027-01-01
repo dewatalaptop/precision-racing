@@ -71,12 +71,7 @@ ${ASPAL ? `uniform float uBara; uniform vec3 uC0,uC1,uC2; uniform vec4 uPl;
 float gr(float e){ float w=fwidth(e)*.7+1e-5; return smoothstep(-w,w,e); } float pt(float e,float a,float b){ return gr(e-a)*gr(b-e); }
 // pola cat tim dalam meter mobil asli: x dari tengah, y dari aspal, z ke depan
 ${SURYA}vec3 pola(vec3 L){ if(uSr.y>0.) return surya(L); float x=abs(L.x)*10.506,y=(L.y+.035)*10.506,z=L.z*10.506; vec3 c=uC0;
- if(uPl.x>7.5){ // mobil jalan raya kelas Pemula: cat polos yang mudah dikenali, pita gelap di ambang pintu dengan garis aksen, satu hiasan pembeda tiap mobil (uPl.y)
-  float si=gr(x-.60)*gr(.98-y),q=uPl.y,b=y-.37-.045*z; c=mix(c,uC1,gr(-b)*si); c=mix(c,uC2,pt(b,.012,.040)*si); float at=1.-gr(x-.60)*gr(.90-y);
-  if(q<.5||abs(q-3.)<.5){ float t=-z-.95-(y-.37)*.9,d=fract((z-y*.8)*4.2); c=mix(c,uC1,gr(t)*gr(b)*si); c=mix(c,uC1,gr(t+.5)*gr(-t)*gr(.72*(1.+t/.5)-d)*gr(b)*si); c=mix(c,uC2,pt(t,-.05,.0)*gr(b)*si); } // buritan dua warna dengan pecahan garis
-  else if(q<1.5||abs(q-4.)<.5){ float k=x-.30; c=mix(c,uC1,pt(k,-.10,.06)*at); c=mix(c,uC2,pt(k,.085,.105)*at); } // dua garis balap di kap, atap, bagasi
-  else if(q<2.5){ float k=L.x*10.506+.36; c=mix(c,uC1,pt(k,-.13,.05)*at); c=mix(c,uC2,pt(k,.05,.10)*at); c=mix(c,uC2,pt(k,-.18,-.13)*at*.999); } // garis samping tiga warna di sisi pengemudi
-  else { float t=b-.30; c=mix(c,uC1,pt(t,0.,.05)*si); c=mix(c,uC2,pt(t,.075,.088)*si); } return c; }
+ if(uPl.x>7.5)return c; // mobil jalan raya kelas Pemula: cat polos
  if(uPl.x>6.5){ // 911 GT3 RS: panel gelap di kap & atap, ambang pintu gelap bertepi aksen, bilah miring menyapu ke spatbor belakang
   float si=gr(x-.68)*gr(1.02-y),k=.20+.20*smoothstep(1.35,2.3,z),d=fract((z-y*.8)*4.2); c=mix(c,uC1,gr(k-x)*(1.-si)*gr(y-.60)*gr(z+1.05)); c=mix(c,uC2,pt(x,k+.03,k+.06)*(1.-si)*gr(y-.60)*gr(z+1.05));
   float b=y-.40-.05*z; c=mix(c,uC1,gr(-b)*si); c=mix(c,uC2,pt(b,.0,.032)*si); float t=-z-.62-(y-.40)*.9; c=mix(c,uC1,gr(t)*gr(.52-t)*gr(.72*(1.-t/.52)-d)*si*gr(b)); c=mix(c,uC1,gr(-z-1.95+(y-.6)*.3)*gr(.60-y)); return c; }

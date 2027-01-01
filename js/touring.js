@@ -39,7 +39,7 @@ export function kulit(k) {
 const BT = [[[1, 1, 1], .28, .28, 1], [[1, 1, 1], .8, 0, 5], [[1, 1, 1], .32, .25, 5], [KARET, .8, 0, 2], [hex('#0d0e10'), .6, 0, 0], [hex('#7d8086'), .35, .8, 0], [hex('#f4f8ff'), .1, 0, 3], [hex('#e0101a'), .12, 0, 4], [hex('#6d7076'), .4, .7, 6], [hex('#17181b'), .24, 0, 0]];
 export async function lembar(n) { const i = new Image(); i.src = `assets/touring/${n}.webp?v=3`; await i.decode(); return i; }
 export async function muat(nama) {
-  return urai(`assets/touring/${nama}.bin?v=2`, BT, YT);
+  return urai(`assets/touring/${nama}.bin?v=${PEMULA ? 3 : 2}`, BT, YT);
 }
 // tambah(M, lod): bagian buatan kode yang ikut dalam satu jaring (roda bertapak, kaki-kaki, antena)
 export async function urai(u, BT, YT, tambah) {

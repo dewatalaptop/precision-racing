@@ -1,8 +1,8 @@
-// Empat mobil kelas Pemula untuk tools/bodi-tekstur.mjs. Dasar (CC BY 4.0, Sketchfab): "Honda civic" (2016) Aldios, "Scion FR-S 2015" RoninVR,
-// "Toyota GR Supra Low Poly" BedoyaCamilo, "Tesla M3 model" wintrez. Diubah: lambang & pelat merek dibuang, pelek, lampu, dan stiker buatan sendiri.
+// Tiga mobil kelas Pemula untuk tools/bodi-tekstur.mjs. Dasar (CC BY 4.0, Sketchfab): "Honda civic" (2016) Aldios,
+// "Toyota GR Supra Low Poly" BedoyaCamilo, "Tesla M3 model" wintrez. Diubah: lambang & pelat merek dibuang, pelek & lampu buatan sendiri, tanpa stiker.
 import fs from 'fs';
-export default ({ komponen, nor, dua, atas, blkg, PI }) => {
-  const S = JSON.parse(fs.readFileSync('assets/raw/sel-jalan.json')), T = S.stiker, m2 = f => { f(1); f(-1); };
+export default ({ komponen, PI }) => {
+  const S = JSON.parse(fs.readFileSync('assets/raw/sel-jalan.json')), m2 = f => { f(1); f(-1); };
   const kelas = (n, U) => { const K = S.kelas[n], h = [0, 0, 0, 0, 0, 0]; for (const [a, b, c] of [[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4]]) { const t = a + b + c, u = (U[0][0] * a + U[1][0] * b + U[2][0] * c) / t, v = (U[0][1] * a + U[1][1] * b + U[2][1] * c) / t; h[+K[Math.floor((v - Math.floor(v)) * 512) & 511][Math.floor((u - Math.floor(u)) * 512) & 511]]++; } return h.indexOf(Math.max(...h)); };
   // pelek & ban baru, satu cetakan untuk semua: g = { n jari-jari, ganda jarak jari kembar (mm), l0, l1 setengah lebar, puntir, warna, kaliper }
   const roda = (H, R, g) => R.forEach((c, w) => { const s = w % 2 ? -1 : 1, q = c.map(v => v * 1000), n0 = H.F.length, tl = 1 + w, L = g.lebar || 12.5, r = g.velg || 23.6, K = 33.5;
@@ -15,8 +15,7 @@ export default ({ komponen, nor, dua, atas, blkg, PI }) => {
     const k0 = H.F.length; H.cincin(q, s, [[12, L * .05], [12, L * .36], [18.5, L * .36], [18.5, L * .05]], PI - .45, PI + .45, 5, 2, 5 + w); const k = H.uv(S[g.kaliper || 'merah'], .5, .5); for (let i = k0; i < H.F.length; i++) H.F[i].U = [k, k, k]; for (let i = n0; i < H.F.length; i++) H.F[i].bulat = 1; });
   // garis lampu melengkung mengikuti permukaan; L = titik [a, b] di bidang arah
   const jalur = (H, arah, s, L, l, b, n = 16, naik = .9) => { const D = [0]; for (let i = 1; i < L.length; i++) D.push(D[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); H.tambal(arah, 1, (u, v) => { const d = u * D.at(-1); let i = 1; while (i < L.length - 1 && D[i] < d) i++; const t = (d - D[i - 1]) / (D[i] - D[i - 1]), a = L[i - 1], c = L[i], w = Math.hypot(c[0] - a[0], c[1] - a[1]), o = (v - .5) * l; return [s * (a[0] + (c[0] - a[0]) * t - (c[1] - a[1]) / w * o), a[1] + (c[1] - a[1]) * t + (c[0] - a[0]) / w * o]; }, n, 1, b, naik); };
-  // kembalikan model karikatur ke proporsi mobil nyata: badan dirampingkan, lengkung spatbor dikecilkan, ambang pintu dipendekkan
-  const arahC = p => [p[2], p[1], -p[0]], arahF = p => [-p[0], p[1], -p[2]];
+  const arahC = p => [p[2], p[1], -p[0]];
   const poros = (x, y, z = .1285) => [[x, y, z], [-x, y, z], [x, y, -z], [-x, y, -z]];
   const o = {};
   // ---- Honda Civic FC: lampu, jaring, dan kisi dari model; lambang H dibuang
@@ -25,21 +24,14 @@ export default ({ komponen, nor, dua, atas, blkg, PI }) => {
     kit: (H, R) => { roda(H, R, { n: 5, ganda: 3.6, l0: 1.5, l1: 1.5, warna: 'perak' });
       m2(s => { jalur(H, 'y', s, [[38, 196], [52, 189], [66, 176], [76, 160]], 1.8, 6, 20); H.lempeng([[s * 70, 17.5, 90], [s * 86, 17.5, 84], [s * 86.5, 17.5, -84], [s * 70, 17.5, -90]], [0, 2.6, 0], 9); });
       H.sayap(H.airfoil(-178, 82, 20, .18, .12, .05), -56, 56, 0, 1, 6); m2(s => H.pipa(s * 48, 27, -196, -217, 5, 5)); },
-    stiker: [...dua([87, 41, 4], 34, 26, T.no_civic, { d: 30 }), ...dua([88, 29.5, 0], 74, 10.5, T.merek, { d: 30 }), ...dua([86, 48, 78], 22, 4.4, T.s1, { d: 30 }), ...dua([86, 50, -84], 24, 6.4, T.nuvora, { d: 30 }), atas([0, 96, 28], 78, 6.2, T.kaca, [0, .85, .55], 20), atas([0, 76, 126], 46, 12.3, T.nuvora, [0, 1, .15], 24)] };
-  // ---- Toyota FT-86 (kembarannya, Scion FR-S)
-  const WF = 2.876; o.ft86 = { f: 'assets/raw/jalan/ft86-roninvr.glb', dekat: 15000, jauh: 3600, zd: 1.4235, zb: -1.452, skala: .257 / WF, S, polos: 1, dasar: 1, buang: 1, ubah: arahF, poros: poros(.0752, -.4425 * .257 / WF), pilah: g => { const p = g.nama; if (/5Wheel|Torus|7SideMIrrorMirror|4Fin|9QuickFront|9QuickBack|3SideWindows|WindowBrace/.test(p)) return null; if (/9QuickSides/.test(p)) return { b: 9 }; if (/1UnderFront|6SideGrill|Handle/.test(p)) return { b: 4 }; if (/6Grillback/.test(p)) return { b: 4 }; if (/2HeadlightsGlass|2SubHeadGlass/.test(p)) return null; if (/2HeadBehind/.test(p)) return { b: 9 }; if (/2SubHeadLights/.test(p)) return { b: 5 }; if (/2Tail/.test(p)) return { b: 7 }; if (/^.*\/3/.test(p)) return { b: 9 }; return g.bahan === 'material' ? { b: 0 } : { b: 4 }; },
-    kit: (H, R) => { roda(H, R, { n: 5, ganda: 4.2, l0: 1.2, l1: 1.3, warna: 'abu' });
-      m2(s => { jalur(H, 'y', s, [[45, 197], [52, 189], [63, 178], [72, 168]], 2, 6, 16); H.pipa(s * 50, 23, -190, -209, 6.2, 5); H.lempeng([[s * 75, 82, 66], [s * 75, 82, -105], [s * 55.5, 121.5, -86], [s * 55.5, 121.5, 8]], [-s * 1, 0, 0], 9); H.lempeng([[s * 68, 14.5, 90], [s * 85, 14.5, 84], [s * 85.5, 14.5, -84], [s * 68, 14.5, -90]], [0, 2.8, 0], 9); });
-      // bagian belakang model aslinya belum selesai: pengarah udara, bibir bagasi, lampu mundur
-      H.lempeng([[-60, 17, -168], [60, 17, -168], [44, 23, -203], [-44, 23, -203]], [0, 2, 0], 9); for (const x of [-27, -9, 9, 27]) H.lempeng([[x, 14, -170], [x, 15, -202], [x, 25, -205], [x, 25, -170]], [1.4, 0, 0], 9); H.sayap(H.airfoil(-184, 92, 21, .22, .12, .05), -54, 54, 0, 1, 6); },
-    stiker: [...dua([85, 41, 6], 34, 26, T.no_ft86, { d: 30 }), ...dua([86, 25, 0], 74, 10.5, T.merek, { d: 30 }), ...dua([86, 52, -82], 24, 6.4, T.nuvora, { d: 30 }), ...dua([86, 47, 80], 22, 4.2, T.s2, { d: 30 }), atas([0, 106, 42], 76, 6, T.kaca, [0, .85, .55], 24), atas([0, 76, 122], 46, 12.3, T.nuvora, [0, 1, .15], 24)] };
+    stiker: [] };
   // ---- Toyota GR Supra
   const WS = 2.473; o.supra = { f: 'assets/raw/jalan/supra-bedoya.glb', dekat: 15000, jauh: 3600, zd: 1.2175, zb: -1.2555, skala: .257 / WS, S, polos: 1, dasar: 1, buang: 1, poros: poros(.0845, .336 * .257 / WS), pilah: g => { const K = komponen(g); return { b: 0, tri: (_, p, U, i) => { const k = kelas('supra', U), c = K(i), [x, y, z] = p, ax = Math.abs(x); if (ax < .07 && c.b[0] - c.a[0] < .14 && Math.abs(z) > 2) return { b: -1 }; /* lambang merek */ for (const e of [o.supra.zd, o.supra.zb]) if (ax > .55 && Math.hypot((c.a[2] + c.b[2]) / 2 - e, (c.a[1] + c.b[1]) / 2 - .34) < .2 && c.b[2] - c.a[2] < .8 && c.b[1] < .72) return { b: -1 }; if (z < -1.9 && y < .45 && ax > .45 && c.b[0] - c.a[0] < .3) return { b: 4 }; if (k === 0) return { b: z < -1.72 && y > .55 && c.b[2] - c.a[2] < .9 ? 7 : 0 }; if (k === 4) return { b: z < -1.2 ? y > .5 ? 7 : 4 : 0 }; if (k === 5) return { b: 9 }; if (k === 3) return { b: z > 1.2 ? 9 : z < -1.5 ? 7 : 5 }; return { b: y > .78 ? 9 : 4 }; } }; },
     kit: (H, R) => { roda(H, R, { n: 5, ganda: 3.4, l0: 1.6, l1: 1.3, warna: 'hitam', lebar: 13 }); m2(s => { H.pipa(s * 42, 20, -219, -229, 6, 5); jalur(H, 'y', s, [[38, 214], [50, 207], [62, 198], [73, 188], [82, 174]], 2, 6, 20); for (const [x, z] of [[54, 199], [63, 191], [72, 182]]) jalur(H, 'y', s, [[x, z - 1], [x + 3, z - 5]], 4.4, 6, 3); }); },
-    stiker: [...dua([98, 46, 4], 36, 27, T.no_supra, { d: 40 }), ...dua([100, 19, 0], 74, 10.5, T.merek, { d: 40 }), ...dua([98, 60, -90], 24, 6.4, T.nuvora, { d: 40 }), atas([0, 118, 26], 78, 6.2, T.kaca, [0, .85, .55], 26), atas([0, 84, 120], 46, 12.3, T.nuvora, [0, 1, .15], 30)] };
+    stiker: [] };
   // ---- Tesla Model 3
   const WT = 10.33; o.model3 = { f: 'assets/raw/jalan/model3-wintrez.glb', dekat: 15000, jauh: 3600, zd: 6.53, zb: -3.80, skala: .257 / WT, S, polos: 1, dasar: 1, buang: 1, poros: poros(.0745, -.689 * .257 / WT), pilah: g => { const n = g.bahan; if (/^Tire|Breaks|carBrand|License|White|Wood|Suade|Interior|interior/.test(n)) return null; return { b: { carpaint: 0, BlackWash: 4, glass: 9, glassDark: 9, OrangeLights: 5, Mirror: 5, Silver: 9, innerLights: 6, innerLightMetals: 5, RedLight: 7 }[n] ?? 4, tri: n === 'carpaint' ? null : (_, p) => { const d = { BlackWash: 4, glass: 9, glassDark: 9, OrangeLights: 5, Mirror: 5, Silver: 9, innerLights: p[2] < 0 ? 7 : 6, innerLightMetals: 5, RedLight: 7 }[n] ?? 4; return { b: Math.abs(p[0]) < .62 && (p[2] > 8.6 && p[1] > -.72 && p[1] < .95 || p[2] < -6.4 && p[1] > -.9 && p[1] < .95) ? process.env.PELAT ? 6 : -1 : d }; } }; },
-    kit: (H, R) => { roda(H, R, { n: 10, l0: 1.1, l1: 2.3, puntir: .42, warna: 'abu' }); m2(s => H.lempeng([[s * 70, 14, 90], [s * 87, 14, 84], [s * 87.5, 14, -84], [s * 70, 14, -90]], [0, 2.8, 0], 9)); H.sayap(H.airfoil(-181, 89, 18, .2, .12, .05), -56, 56, 9, 1, 6); },
-    stiker: [...dua([90, 42, 4], 34, 26, T.no_model3, { d: 30 }), ...dua([91, 25, 0], 74, 10.5, T.merek, { d: 30 }), ...dua([90, 52, -84], 24, 6.4, T.nuvora, { d: 30 }), ...dua([90, 50, 80], 22, 4.6, T.s3, { d: 30 }), atas([0, 110, 30], 78, 6.2, T.kaca, [0, .85, .55], 24), atas([0, 76, 126], 46, 12.3, T.nuvora, [0, 1, .15], 24)] };
+    kit: (H, R) => { roda(H, R, { n: 10, l0: 1.1, l1: 2.3, puntir: .42, warna: 'abu' }); m2(s => H.lempeng([[s * 70, 14, 90], [s * 79, 14, 84], [s * 79, 14, -84], [s * 70, 14, -90]], [0, 2.8, 0], 9)); H.sayap(H.airfoil(-181, 89, 18, .2, .12, .05), -56, 56, 9, 1, 6); },
+    stiker: [] };
   return o;
 };
