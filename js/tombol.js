@@ -14,3 +14,19 @@ export class Halus {
     return [this.st, this.gas];
   }
 }
+// Membagi jari ke tombol. Kiri/Kanan satu kelompok, Gas/Rem satu kelompok, dan TIAP KELOMPOK HANYA BOLEH PUNYA SATU TOMBOL MENYALA.
+// jari: Map id -> [x, y]; kotak: { l, r, b, g } persegi layar; ingat: Map id -> { g, k, n } (kelompok, tombol, urutan datang), disimpan pemanggil
+export const GR = { l: 's', r: 's', b: 'p', g: 'p' };
+let urut = 0;
+export function bagiJari(jari, kotak, ingat) {
+  const hasil = { l: 0, r: 0, b: 0, g: 0 }, jarak = (q, x, y) => Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom) * .7);
+  const dekat = (x, y, gr, batas, kini) => { let bd = batas, bk = ''; for (const k in kotak) { if (gr && GR[k] !== gr) continue; const q = kotak[k], d = jarak(q, x, y) + Math.hypot(q.left + q.width / 2 - x, q.top + q.height / 2 - y) * .01 - (k === kini ? 6 : 0); if (d < bd) { bd = d; bk = k; } } return bk; };
+  for (const id of ingat.keys()) if (!jari.has(id)) ingat.delete(id);
+  const isi = (g, id) => [...ingat].some(([i, e]) => i !== id && e.g === g), baru = [];
+  for (const [id, [x, y]] of jari) { const e = ingat.get(id); if (!e) { baru.push(id); continue; } const k = dekat(x, y, e.g, 260, e.k); e.k = k; }
+  for (const id of baru) {   // jari baru: tombol terdekat; bila kelompok itu sudah dipegang jari lain dan jari ini tidak tepat di tombolnya, coba kelompok satunya
+    const [x, y] = jari.get(id); let k = dekat(x, y, '', 130); if (!k) continue; if (isi(GR[k], id) && jarak(kotak[k], x, y) > 0) { const l = GR[k] === 's' ? 'p' : 's', m = isi(l, id) ? '' : dekat(x, y, l, 130); if (m) k = m; } ingat.set(id, { g: GR[k], k, n: ++urut }); }
+  const menang = g => { let w = null, wn = -1; for (const [id, e] of ingat) { if (e.g !== g || !e.k) continue; const [x, y] = jari.get(id), n = e.n + (jarak(kotak[e.k], x, y) < 10 ? 1e9 : 0); if (n > wn) { wn = n; w = id; } } return w; };   // tepat di tombol mengalahkan yang di luar (telapak, genggaman), lalu yang terbaru
+  for (const [id, e] of ingat) if (menang(e.g) !== id) { const [x, y] = jari.get(id); for (const k in kotak) if (GR[k] !== e.g && jarak(kotak[k], x, y) === 0) { e.g = GR[k]; e.k = k; break; } }   // jari yang kalah lalu bergeser tepat ke tombol kelompok lain: pindah
+  for (const g of ['s', 'p']) { const w = menang(g); if (w !== null) hasil[ingat.get(w).k] = 1; } return hasil;
+}

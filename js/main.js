@@ -6,7 +6,7 @@ import { CORAK, NT } from './mobil.js';
 import { T as TR, ID as TREK, TREK_SEMUA, ASPAL, PEMULA, JENIS, jenisTrek } from './trek.js';
 import { Kawanan, bacaSatwa } from './satwa.js';
 import { Suara } from './suara.js'; import { Musik } from './musik.js';
-import { Halus } from './tombol.js';
+import { Halus, bagiJari } from './tombol.js';
 import { siapTata, pasangTata, tampilkan, penyetel } from './tata.js';
 import { ik, isi, teks, bentukTrek, fotoMobil } from './ikon.js'; import { buatKejar } from './kejar.js'; import { buatBareng } from './bareng.js'; import { lewat, AWAL, fmt3 } from './waktu.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => v < a ? a : v > b ? b : v, J = D.jalur, sr = new Suara(), mu = new Musik(sr), Q = new URLSearchParams(location.search), UJI = Q.has('uji');
@@ -26,8 +26,9 @@ const inp = { st: 0, gas: 0, sL: null, sR: null, k: {}, ks: 0, kg: 0, pad: false
 const area = $('kendali'), roda = $('roda'), pel = $('pelatuk'), JR = () => 78 / CFG.sens, JP = 78;
 // tombol: tiap jari memicu tombol terdekat di sisinya, jadi jempol boleh bergeser tanpa diangkat
 const halus = new Halus(), jariT = new Map(), TB = { l: $('tKiri'), r: $('tKanan'), b: $('tRem'), g: $('tGas') }, tek = {}, tekan = {};
-const kelompok = new Map(), GR = { l: 's', r: 's', b: 'p', g: 'p' };   // jari yang mulai di kemudi tetap di kemudi, yang mulai di pedal tetap di pedal
-function hitungTombol() { for (const k in TB) tek[k] = 0; for (const id of kelompok.keys()) if (!jariT.has(id)) kelompok.delete(id); if (jariT.size) { const kt = Object.entries(TB).map(([k, e]) => [k, e.getBoundingClientRect()]); for (const [id, [x, y]] of jariT) { const gr = kelompok.get(id); let bd = gr ? 260 : 130, bk = ''; for (const [k, q] of kt) { if (gr && GR[k] !== gr) continue; const dx = Math.max(q.left - x, 0, x - q.right), dy = Math.max(q.top - y, 0, y - q.bottom), d = Math.hypot(dx, dy * .7) + Math.hypot(q.left + q.width / 2 - x, q.top + q.height / 2 - y) * .01; if (d < bd) { bd = d; bk = k; } } if (bk) { tek[bk] = 1; kelompok.set(id, GR[bk]); } } } for (const k in TB) { const e = TB[k]; if (tek[k] && !e.nyala) { tekan[k] = waktu; try { if (CFG.suara) navigator.vibrate?.(7); } catch { } } if (e.nyala !== !!tek[k]) { e.nyala = !!tek[k]; e.classList.toggle('on', e.nyala); } } }
+const kelompok = new Map();   // jari yang mulai di kemudi tetap di kemudi, yang mulai di pedal tetap di pedal
+const LAWAN = { l: 'r', r: 'l', g: 'b', b: 'g' }; let kotakT = null, kotakW = 0, jmlJari = 0;
+function hitungTombol() { const kini = performance.now(); if (jariT.size && (!kotakT || jariT.size > jmlJari || kini - kotakW > 1000)) { kotakT = {}; for (const k in TB) kotakT[k] = TB[k].getBoundingClientRect(); kotakW = kini; } jmlJari = jariT.size; if (!jariT.size) { kelompok.clear(); for (const k in TB) tek[k] = 0; } else Object.assign(tek, bagiJari(jariT, kotakT, kelompok)); for (const k in TB) { const e = TB[k]; if (tek[k] && !e.nyala) { tekan[k] = waktu; tekan[LAWAN[k]] = -9; try { if (CFG.suara) navigator.vibrate?.(7); } catch { } } if (e.nyala !== !!tek[k]) { e.nyala = !!tek[k]; e.classList.toggle('on', e.nyala); } } }
 // mode tombol: baca SEMUA jari dari daftar sentuhan tiap kejadian, jadi tidak ada tekanan yang hilang atau tersangkut
 const sentuh = e => { if (CFG.kendali !== 'tombol' || mode === 'menu') return; const ui = e.target.closest?.('button,.panel'); if (e.cancelable && !ui) e.preventDefault(); if (e.type === 'touchstart' && !jedaOn) sr.mulai(); jariT.clear(); for (const t of e.touches) if (!t.target.closest?.('button,.panel')) jariT.set('s' + t.identifier, [t.clientX, t.clientY]); hitungTombol(); };
 for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) document.addEventListener(t, sentuh, { passive: false });
@@ -123,14 +124,14 @@ function awasi(ms) {
 // jarak antar bingkai diratakan ke denyut layar: penanda waktu ponsel dibulatkan 1 ms, di kecepatan tinggi terlihat sebagai getaran
 let tik = 16.667, sisaT = 0, ganjil = 0;
 function ratakan(ms) { if (ms < 3 || ms > 120) { const k = sisaT; sisaT = 0; return Math.max(0, ms + k); } const n = Math.max(1, Math.round(ms / tik)), e = ms - n * tik; if (Math.abs(e) > tik * .3) { const k = sisaT; sisaT = 0; if (++ganjil > 20) { tik = clamp(ms, 6, 34); ganjil = 0; } return Math.max(0, ms + k); } ganjil = 0; tik += e / n * .02; sisaT += e; const k = sisaT * .1; sisaT -= k; return n * tik + k; }
-addEventListener('resize', () => { layar(); pasangTata(); if ($('tataP').classList.contains('on')) tampilkan(); }); 
+addEventListener('resize', () => { layar(); pasangTata(); kotakT = null; if (jariT.size) hitungTombol(); if ($('tataP').classList.contains('on')) tampilkan(); }); 
 // ---- antena: pegas teredam di kerangka bodi, didorong percepatan, angin, dan gravitasi
 function antena(m, dt) {
   const A = m.ant || (m.ant = [0, 0, Math.random() * 9, 0]), a = m.antS || (m.antS = { v: [0, 0], l: [...m.v] }), R = m.R, d = Math.max(dt, .004), g = [0, 1, 2].map(i => clamp((m.v[i] - a.l[i]) / d, -45, 45) + (i === 1 ? 9.8 : 0) + m.v[i] * .85); a.l = [...m.v]; A[2] += dt; A[3] = Math.hypot(...m.v);
   for (let k = 0; k < 2; k++) { const b = k * 2, t = -(g[0] * R[b] + g[1] * R[3 + b] + g[2] * R[6 + b]); const n = 4, h = Math.min(dt, .05) / n; for (let i = 0; i < n; i++) { a.v[k] += (t * 1.5 - A[k] * 260 - a.v[k] * 5.5) * h; A[k] += a.v[k] * h; } }
   if (R[4] < .1) { const s = A[1] > 0 ? 1 : -1; A[1] += (s * .3 - A[1]) * Math.min(1, dt * 12); } const l = Math.hypot(A[0], A[1]), mx = R[4] < .1 ? .3 : .17; if (l > mx) { A[0] *= mx / l; A[1] *= mx / l; a.v[0] *= .5; a.v[1] *= .5; }
 }
-const VERSI = 45; $('versi').textContent = 'Versi ' + VERSI; $('kredit').hidden = !ASPAL || PEMULA; $('kreditP').hidden = !PEMULA; $('kreditT').hidden = ASPAL;
+const VERSI = 46; $('versi').textContent = 'Versi ' + VERSI; $('kredit').hidden = !ASPAL || PEMULA; $('kreditP').hidden = !PEMULA; $('kreditT').hidden = ASPAL;
 // gambar sekali semua efek yang baru muncul saat balapan (debu, bekas ban, hantu, tanah hemat), supaya kemunculan pertamanya tidak menghentak
 function panaskan() { const q = R.kualitas, r = q.ringan, e = P.p, o = [e[0], e[1] - 3, e[2]]; kamera(0); kam.siap = false; tulang(P, P.T); R.jejak(o, o, o, o, 0, 0, 0); R.debu.set([e[0], e[1] - 3, e[2], .01, 0, 0, 0, 1]); for (const x of [!r, r]) { q.ringan = x; R.gambar(kam, [P], 1, 0); } q.ringan = r; }
 // ---- lingkar utama
