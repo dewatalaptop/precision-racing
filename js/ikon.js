@@ -1,0 +1,10 @@
+// Ikon garis 24x24 milik sendiri (gambarnya di <svg id="ikonS"> pada index.html) + penyusun tombol berikon.
+const NS = 'http://www.w3.org/2000/svg';
+export const ik = n => { const s = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use'); s.setAttribute('class', 'ik'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + n); s.append(u); return s; };
+export const isi = (b, ikon, teks, kecil) => { const s = document.createElement('span'); s.textContent = teks; if (kecil) { const k = document.createElement('small'); k.textContent = kecil; s.append(k); } b.replaceChildren(...(ikon ? [ik(ikon)] : []), s); return b; };
+export const teks = (b, t) => { const s = b.querySelector('span') || b; if (s.firstChild?.nodeType === 3) s.firstChild.data = t; else s.prepend(t); };
+// bentuk lintasan sebagai ikon trek
+export function bentukTrek(P) { const n = P.length, a = i => P[(i + n) % n]; let d = ''; for (let i = 0; i < n; i++) { const [p0, p1, p2, p3] = [a(i - 1), a(i), a(i + 1), a(i + 2)], c = (u, v, w, s) => [(v[0] + (w[0] - u[0]) / 6 * s).toFixed(1), (v[1] + (w[1] - u[1]) / 6 * s).toFixed(1)]; if (!i) d = `M${p1}`; d += `C${c(p0, p1, p2, 1)} ${c(p1, p2, p3, -1)} ${p2}`; } const s = document.createElementNS(NS, 'svg'), xs = P.map(p => p[0]), zs = P.map(p => p[1]), x0 = Math.min(...xs) - 5, z0 = Math.min(...zs) - 5; s.setAttribute('viewBox', `${x0} ${z0} ${Math.max(...xs) - x0 + 5} ${Math.max(...zs) - z0 + 5}`); s.setAttribute('class', 'jalur'); s.setAttribute('aria-hidden', 'true'); const q = document.createElementNS(NS, 'path'); q.setAttribute('d', d + 'Z'); s.append(q); return s; }
+// gambar kecil mobil: petak ke-n di assets/menu-mobil.webp (4 x 4)
+const URUT_MOBIL = ['civic', 'ft86', 'supra', 'model3', 'lb', 'agera', 'gt', 'huayra', 'fgt', 'gt3rs', 'f1', 'truk', 'buggy', 'monster'];
+export const fotoMobil = id => { const n = URUT_MOBIL.indexOf(id), e = document.createElement('i'); e.className = 'fm'; e.style.backgroundPosition = `${n % 4 / 3 * 100}% ${Math.floor(n / 4) / 3 * 100}%`; return e; };

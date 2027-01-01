@@ -1,12 +1,13 @@
 // Fisika mobil RC skala 1/10 penggerak 4 roda: suspensi per roda, slip ban, motor brushless, torsi reaksi di udara.
 import { tanah, permukaan, benda, latDi, PAGAR } from './dunia.js';
-import { T as TR, ASPAL } from './trek.js';
+import { T as TR, ASPAL, PEMULA } from './trek.js';
 export const DT = 1 / 480;
 // Ukuran mengikuti kelas stadium truck 4x4 1/10: panjang ±48 cm, lebar 33 cm, jarak sumbu 29,5 cm, 2,32 kg, ban Ø114 mm
 export const SPEK = ASPAL ? { m: 1.5, rem: 1.55, I: [.014, .021, .0046], tx: .0895, tz: .1285, r: .0335, yTop: .0185, Lmax: .0288, k: 420, cb: 9, cr: 14, Iw: .000026, Id: .00005, kunci: .42, vmax: 22, P: 360, F: 17.5, y0: .037, stab: 90, tekan: .022, puncak: [.125, .105], lentur: .055 }   // touring 1/10 penggerak 4 roda: ban karet di aspal, rendah, kaku
   : { rem: 1.55, tekan: .012, y0: .068, stab: 55, m: 2.32, I: [.05, .055, .03], tx: .134, tz: .1475, r: .057, yTop: .022, Lmax: .062, k: 175, cb: 10, cr: 14, Iw: .00018, Id: .0002, kunci: .52, vmax: 18.5, P: 760, F: 46 };
 // ban karet licin touring di rumput: cengkeraman sekitar sepertiga aspal, dan rumput menyeret bodi rendah makin kuat saat makin kencang
 export const RUMPUT = { mu: .4, seret: .1, laju: .075, maks: .85, putar: 3 };
+if (PEMULA) Object.assign(SPEK, { vmax: 14, P: 150, F: 12.5, rem: 1.25 });   // kelas Pemula: motor lebih lemah & ban jalan raya yang menggigit belakang, jadi mobil melambat dulu sebelum melintir
 const G = 9.81, ORI = [[1, 1], [-1, 1], [1, -1], [-1, -1]];   // +x = kiri, +z = depan
 const LAMBUNG = ASPAL ? [[.075, -.025, .19], [-.075, -.025, .19], [.075, -.025, -.19], [-.075, -.025, -.19], [0, -.02, .21], [.06, .085, .02], [-.06, .085, .02], [.06, .085, -.07], [-.06, .085, -.07], [.08, .06, -.2], [-.08, .06, -.2], [.095, .02, 0], [-.095, .02, 0], [0, -.02, -.21]] : [[.06, -.022, .2], [-.06, -.022, .2], [.07, -.033, -.18], [-.07, -.033, -.18], [0, .0, .232], [.055, .1, -.02], [-.055, .1, -.02], [.055, .1, -.07], [-.055, .1, -.07], [.088, .1, -.235], [-.088, .1, -.235], [.1, .02, 0], [-.1, .02, 0], [0, -.013, -.256]];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -15,7 +16,7 @@ export class Mobil {
   constructor() {
     this.p = [0, 1, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.R = new Float64Array(9);
     this.roda = ORI.map(([sx, sz]) => ({ sx, sz, om: 0, a: 0, L: .04, pL: .04, kontak: false, slip: 0, N: 0, st: 0, sk: 0, surf: 0 }));
-    this.gas = 0; this.belok = 0; this.servo = 0; this.setir = { sudut: SPEK.kunci, tsm: .5, terbang: .76, gigit: ASPAL ? [1.55, 1.95] : [1, 1.05], redam: ASPAL ? 2 : 1.2, samping: 1, profil: 1, drag: ASPAL ? .05 : .06 };
+    this.gas = 0; this.belok = 0; this.servo = 0; this.setir = { sudut: SPEK.kunci, tsm: .5, terbang: .76, gigit: PEMULA ? [1.5, 2.15] : ASPAL ? [1.55, 1.95] : [1, 1.05], redam: PEMULA ? 2.6 : ASPAL ? 2 : 1.2, samping: 1, profil: 1, drag: ASPAL ? .05 : .06 };
     this.esc = 'netral'; this.udara = 0; this.bentur = 0; this.mendarat = 0; this.energi = 0; this.beban = 0; this.vf = 0; this.F = [0, 0, 0]; this.T = [0, 0, 0]; this.daya = 1; this.air = 1;
   }
   taruh(x, z, yaw) { this.p = [x, tanah(x, z) + SPEK.y0, z]; this.q = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; for (const r of this.roda) { r.om = 0; r.sk = 0; r.L = r.pL = ASPAL ? .02 : .03; } this.udara = 0; this.servo = 0; this.rot(); }

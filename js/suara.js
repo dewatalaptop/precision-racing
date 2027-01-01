@@ -1,9 +1,9 @@
 import { GERIGI } from './dunia.js';
-import { ASPAL } from './trek.js';
+import { ASPAL, PEMULA } from './trek.js';
 import { T } from './trek.js';
 import { bahan, RASIO, ACUAN } from './mesin.js';
 // Semua suara dihitung, tanpa unduhan. Motor, gigi, dan gardan dari js/mesin.js mengikuti putaran roda di fisika; di sini dicampur menurut beban, jarak, dan arah.
-const LEDAK = ASPAL ? 470 : 610, jepit = (v, a, b) => v < a ? a : v > b ? b : v;   // putaran motor/detik saat melaju penuh
+const GIGI_P = PEMULA ? 1.35 : 1, LEDAK = PEMULA ? 404 : ASPAL ? 470 : 610, jepit = (v, a, b) => v < a ? a : v > b ? b : v;   // putaran motor/detik saat melaju penuh
 export class Suara {
   constructor() { this.on = true; this.c = null; }
   siapkan() { return this.b ||= bahan(44100); }   // dihitung saat memuat, supaya sentuhan pertama tidak tersendat
@@ -32,7 +32,7 @@ export class Suara {
     if (kawanan && main && t > (this.tg || 0)) for (const e of kawanan.ekor) if (e.jenis === 'gajah' && Math.hypot(e.x - mobil[0].p[0], e.z - mobil[0].p[2]) < 5.5) { this.tg = t + 14 + Math.random() * 10; this.terompet(); break; }
     const dt = jepit(t - (this.tp ?? t), .004, .1), K = kam.e; this.tp = t;
     this.motor.forEach((M, i) => {
-      const m = mobil[i]; if (!m || !main) { for (const [, g] of M.s) g.gain.setTargetAtTime(0, t, .05); if (!i) this.gPwm.gain.setTargetAtTime(0, t, .05); return; } let om = 0; for (const r of m.roda) om += r.om * .25; om = Math.abs(om); const put = om / 6.2832 * RASIO, x = Math.min(1.25, put / LEDAK);
+      const m = mobil[i]; if (!m || !main) { for (const [, g] of M.s) g.gain.setTargetAtTime(0, t, .05); if (!i) this.gPwm.gain.setTargetAtTime(0, t, .05); return; } let om = 0; for (const r of m.roda) om += r.om * .25; om = Math.abs(om); const put = om / 6.2832 * RASIO * GIGI_P, x = Math.min(1.25, put / LEDAK);
       const d = Math.hypot(m.p[0] - K[0], m.p[1] - K[1], m.p[2] - K[2]), dk = 1 / (1 + (d / 2.6) ** 1.6), dx = m.p[0] - K[0], dz = m.p[2] - K[2], vr = d > .5 ? ((m.v[0] - (kam.v?.[0] || 0)) * dx + (m.v[2] - (kam.v?.[2] || 0)) * dz) / d : 0;
       // beban gigi: torsi motor dari fisika, ditambah tekanan gas saat laju sudah tetap; lepas gas = gigi hanya terbawa roda
       const isi = m.gas > .04 ? jepit(.3 + .75 * m.beban, 0, 1) : m.gas < -.04 ? jepit(.25 * m.beban, 0, .3) : 0; M.muat += (isi - M.muat) * Math.min(1, dt * 22);

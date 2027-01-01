@@ -1,5 +1,6 @@
 // Pengemudi komputer: memakai fisika yang sama persis dengan pemain, hanya memegang "remote"-nya.
 import { ASPAL } from './trek.js';
+import { SPEK } from './fisika.js'; const VMAKS = SPEK.vmax;   // disalin ke konstanta: membaca objeknya di perulangan membuat Chrome 153 (V8) mati mendadak saat main bareng
 import { garis as G, jalur as J, latDi, tanah } from './dunia.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export class Pilot {
@@ -14,9 +15,9 @@ export class Pilot {
     const x = G.x[t] + Math.cos(ty) * this.gs, z = G.z[t] - Math.sin(ty) * this.gs; let e = Math.atan2(x - p[0], z - p[2]) - m.yaw(); e = Math.atan2(Math.sin(e), Math.cos(e));
 if (ASPAL) { // touring: sudut roda dari lengkung menuju titik bidik, gas penuh di lurusan, rem sebelum tikungan
       const d = Math.hypot(x - p[0], z - p[2]), kv = 2 * Math.sin(e) / Math.max(.6, d), ah = (bi + Math.round(v * .1 / G.ds) + 1) % G.n, vt = G.v[ah] * (.35 + .65 * this.mahir), ev = vt - v; m.belok = clamp((kv * .257 * (1 + v * v * .006) - (m.w[1] - kv * v) * .012) / .42, -1, 1);
-      m.gas = ev > 0 ? clamp(vt / (m.setir.profil * 22) + ev * .3, 0, 1) : ev > -.6 ? 0 : clamp(ev * .3, -1, 0); return this.pulih(dt, m, v); }
+      m.gas = ev > 0 ? clamp(vt / (m.setir.profil * VMAKS) + ev * .3, 0, 1) : ev > -.6 ? 0 : clamp(ev * .3, -1, 0); return this.pulih(dt, m, v); }
     m.belok = clamp(e * 2.1 - m.w[1] * .05, -1, 1); const ah = (bi + Math.round(v * .12 / G.ds) + 1) % G.n, vt = G.v[ah] * this.mahir, ev = vt - v;
-    m.gas = ev > 0 ? clamp(vt / (m.setir.profil * 18.5) + ev * .22, 0, 1) : clamp(ev * .25, -1, 0); if (Math.abs(e) > .9) m.gas = Math.min(m.gas, .35);
+    m.gas = ev > 0 ? clamp(vt / (m.setir.profil * VMAKS) + ev * .22, 0, 1) : clamp(ev * .25, -1, 0); if (Math.abs(e) > .9) m.gas = Math.min(m.gas, .35);
     if (m.udara > .06) { const pitch = m.R[5]; m.gas = clamp(.35 - pitch * 2.2 + (m.w[0] * m.R[0] + m.w[2] * m.R[6]) * .25, -.6, 1); if (m.gas < 0 && m.esc !== 'rem') m.gas = 0; }
     this.pulih(dt, m, v);
   }

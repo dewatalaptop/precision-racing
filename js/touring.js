@@ -3,8 +3,9 @@
 import { STIKER } from './sponsor.js';
 import { Mesh, hex } from './bentuk.js';
 import { SPEK as S } from './fisika.js';
+import { PEMULA } from './trek.js';
 const KARET = hex('#1a1a1b'), PI = Math.PI, SK = S.tz / 1.35, YT = -.035; let A = null;   // SK: meter asli -> skala RC; YT: tinggi aspal terhadap pusat mobil
-export async function siap() {
+export async function siap() { if (PEMULA) return; /* bodi Aventador hanya untuk kelas Pro */ 
   document.fonts.load("italic 800 40px 'Saira Condensed'").catch(() => { }); const u = 'assets/touring/bodi.bin?v=2', pra = await window.__pra?.[u]?.catch(() => null), b = pra ? await pra.arrayBuffer() : await fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer(); }), [n, i0, i1] = new Uint32Array(b, 0, 3); let o = 12;
   A = { n, p: new Int16Array(b, o, n * 3), u: new Uint16Array(b, o += n * 6, n * 2), i: [new Uint16Array(b, o += n * 4, i0), new Uint16Array(b, o + i0 * 2, i1)] }; o += (i0 + i1) * 2; A.nm = new Int8Array(b, o, n * 3); A.b = new Uint8Array(b, o += n * 3, n); A.ao = new Uint8Array(b, o + n, n);
 }

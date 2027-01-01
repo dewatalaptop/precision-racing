@@ -1,10 +1,10 @@
 // Kejar waktu: rekaman hantu, selisih langsung, sektor, medali. Tanpa DOM supaya bisa diuji di node.
 import { jalur as J, S_MULAI, HW } from './dunia.js';
-import { ID, ASPAL } from './trek.js';
+import { ID, ASPAL, PEMULA } from './trek.js';
 import { MEDALI } from './medali.js';
 export const MUSIM = 1, KELAS = ID + '-' + MUSIM;   // naikkan MUSIM bila fisika/trek berubah sehingga waktu lama tidak sebanding (samakan dengan firestore.rules)
 export const HZ = 10, SEKTOR = 3, NAMA_MEDALI = ['Perunggu', 'Perak', 'Emas', 'Platinum'], sIdx = Math.round(S_MULAI / J.ds) % J.n;
-export const semuaTarget = k => MEDALI[k] || [], target = semuaTarget(KELAS), AWAL = { mundur: ASPAL ? 28 : 22, laju: ASPAL ? 9 : 6 };   // mulai menggelinding sebelum garis
+export const semuaTarget = k => MEDALI[k] || [], target = semuaTarget(KELAS), AWAL = { mundur: ASPAL ? 28 : 22, laju: PEMULA ? 7 : ASPAL ? 9 : 6 };   // mulai menggelinding sebelum garis
 export const medali = ms => { let k = -1; target.forEach((t, i) => { if (ms <= t) k = i; }); return k; };
 export const batasLuar = HW + (ASPAL ? 2.2 : 1.6);
 // memotong jalan = selama di luar lintasan, kemajuan di lintasan jauh lebih besar daripada jarak yang ditempuh. Sekadar melebar tidak membatalkan putaran.

@@ -63,6 +63,9 @@ const HASIL = {
     warna: { tanah: [.60, .60, .63], rumput: [.70, 1.0, .44], pekat: 1.0, helai: [[.07, .19, .02], [.12, .27, .035], [.62, .36, .42]], debu: [.32, .29, .29], bubuk: [2.0, 1.95, 2.0], daun: [[1.05, .72, .84], [1.12, .90, .98]] }, rumput: { tinggi: .75, lebat: .85 },
     flora: [{ t: 'sakura', n: 76, jr: 3.8, s: [.8, 1.2], hindar: 2.4 }], tunggul: 0, satwa: [], suara: 0 },
 };
+// kelas Pemula: lima sirkuit aspal yang sama, mobil jalan raya yang lebih lambat. Nomor trek sendiri (awalan p) supaya rekor, medali, papan waktu, dan ruang online tidak tercampur dengan Pro
+for (const k of Object.keys(HASIL)) if (HASIL[k].aspal) HASIL['p' + k] = { ...HASIL[k], pemula: 1, ket: HASIL[k].ket + ' (Pemula)', lat: 11.5, vMaks: 13.2, rem: 7 };
+export const jenisTrek = k => HASIL[k]?.pemula ? 'pemula' : HASIL[k]?.aspal ? 'touring' : 'tanah';
 export const URUT = Object.keys(HASIL), TREK_SEMUA = HASIL;
-const baca = () => { try { if (typeof process !== 'undefined' && process.env?.TREK) return process.env.TREK; } catch { } try { const q = new URLSearchParams(location.search).get('trek'); if (q) return q; } catch { } try { const t = JSON.parse(localStorage.getItem('laterit.v1') || '{}').trek; return t === 'drift' ? 'touring' : t; } catch { } };
-const id0 = baca(); export const ID = HASIL[id0] ? id0 : 'sirkuit', T = HASIL[ID], ASPAL = !!T.aspal;
+const baca = () => { try { if (typeof process !== 'undefined' && process.env?.TREK) return process.env.TREK; } catch { } try { const q = new URLSearchParams(location.search).get('trek'); if (q) return q; } catch { } try { const a = localStorage.getItem('laterit.v1'); if (!a) return 'ptouring'; /* pemain baru mulai dari kelas Pemula */ const t = JSON.parse(a).trek; return t === 'drift' ? 'touring' : t; } catch { } };
+const id0 = baca(); export const ID = HASIL[id0] ? id0 : 'sirkuit', T = HASIL[ID], ASPAL = !!T.aspal, PEMULA = !!T.pemula, JENIS = jenisTrek(ID);
